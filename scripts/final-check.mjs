@@ -21,6 +21,29 @@ try{
      await main.locator('a[href="#/final/'+ch+'"]').click();
      await main.locator('.fn-book').waitFor();
      assert.equal(await main.locator('.fn-book section').count(),6);
+     const sections=await main.locator('.fn-book section').all();
+     for(const section of sections){
+       assert.deepEqual(await section.locator(':scope > *').evaluateAll(els=>els.map(e=>e.tagName)),
+         ['SPAN','H2','FIGURE','P','DIV']);
+       const image=section.locator('.fn-slide-preview img');
+       await image.scrollIntoViewIfNeeded();
+       await page.waitForFunction(e=>e.complete&&e.naturalWidth===1600,await image.elementHandle());
+     }
+     if(ch===5){
+       const shell=sections[1];
+       await shell.getByRole('button',{name:'PPT 19번 슬라이드 보기',exact:true}).click();
+       assert.match(await shell.locator('.fn-slide-preview img').getAttribute('src'),/\/5-19\.webp$/);
+       await shell.getByRole('button',{name:'5장 PPT 19번 슬라이드 확대',exact:true}).click();
+       const enlarged=page.getByRole('dialog',{name:'5장 PPT 19번 슬라이드',exact:true});
+       await enlarged.waitFor();
+       await page.waitForFunction(e=>e.complete&&e.naturalWidth===1600,await enlarged.locator('img').elementHandle());
+       await page.screenshot({path:'test-results/final-slides-'+width+'.png'});
+       await enlarged.getByRole('button',{name:'2배 확대',exact:true}).click();
+       const view=enlarged.locator('.fn-slide-view');
+       assert(await view.evaluate(node=>node.scrollWidth>node.clientWidth));
+       await page.keyboard.press('Escape');
+       await enlarged.waitFor({state:'hidden'});
+     }
      await fit();
      await main.getByText('기말 모의고사',{exact:true}).click();
    }
@@ -71,7 +94,7 @@ try{
    await main.locator('.wrong-card').first().waitFor();
    await fit();
    assert.deepEqual(errors,[]);
-   console.log(width,'notes / example / save / reload / scoring / shuffle / timeout / wrong notes OK');
+   console.log(width,'notes and slide previews / example / save / reload / scoring / shuffle / timeout / wrong notes OK');
    await page.close();
  }
 }finally{await browser.close()}

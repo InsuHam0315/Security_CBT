@@ -69,3 +69,90 @@
 .fn-modes>.panel,.fn-question{padding:18px}
 }
 @media(max-width:370px){.fn-bar strong svg{display:none}.fn-actions button{font-size:12px;padding:6px}.fn-bar strong{font-size:.88rem}}
+.fn-slides {
+  max-width: 700px;
+  margin: 16px 0 20px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface-alt);
+}
+.fn-slide-preview {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: #fff;
+  cursor: zoom-in;
+}
+.fn-slide-preview:focus-visible { outline-offset: -4px; }
+.fn-slide-preview img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.fn-slide-caption, .fn-slide-caption > div, .fn-slide-dialog > header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.fn-slide-caption {
+  flex-wrap: wrap;
+  padding: 8px 12px;
+}
+.fn-slide-caption > span {
+  margin-right: auto;
+  font-size: .86rem;
+  color: var(--muted);
+}
+.fn-slide-caption button {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 6px 9px;
+  font-size: .85rem;
+}
+.fn-slide-dialog {
+  width: min(1080px, calc(100% - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: 12px;
+  margin: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 12px;
+  background: var(--surface);
+  color: var(--text);
+  overscroll-behavior: contain;
+}
+.fn-slide-dialog::backdrop { background: rgb(0 0 0 / .76); }
+.fn-slide-dialog > header {
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+.fn-slide-dialog img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: calc(100dvh - 152px);
+  object-fit: contain;
+}
+.fn-slide-view.zoomed {
+  max-height: calc(100dvh - 152px);
+  overflow: auto;
+}
+.fn-slide-view.zoomed img {
+  width: 200%;
+  max-width: none;
+  max-height: none;
+}
+.fn-slide-dialog > footer {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: 8px;
+  font-size: .87rem;
+}
+.fn-slide-dialog > footer button {
+  min-height: 38px;
+  padding: 4px 10px;
+}

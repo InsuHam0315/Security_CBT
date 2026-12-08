@@ -10,6 +10,7 @@ import {newDraft} from '../engine';
 import {patchDraft,updateProfile} from '../storage';
 import {AnswerInput} from '../components/AnswerInput';
 import {PastMaterial} from '../components/PastQuestion';
+import {FinalSlides} from '../components/FinalSlides';
 import type {ExamDraft} from '../types';
 import './final.css';
 
@@ -38,10 +39,11 @@ export function FinalHub(){
    <Link to="/final"><ArrowLeft size={15}/> 기말고사 CBT</Link>
    <div className="fn-heading"><span className="eyebrow">LECTURE NOTES · 기말 필기노트</span>
    <h1>{two(note.chapter)} {note.title}</h1>
-   <p>강의 슬라이드 순서에 따른 요약입니다. 각 절의 복습 질문은 학습용으로 추가했습니다.</p></div>
+   <p>소제목마다 관련 PPT 슬라이드와 설명을 배치했습니다. 슬라이드를 누르면 확대할 수 있습니다.</p></div>
    <nav className="fn-jump" aria-label="이 장의 목차">{note.sections.map((s,i)=><button key={i} onClick={()=>document.getElementById('note-'+i)?.scrollIntoView()}>{two(i+1)} · {s[1]}</button>)}</nav>
    <article className="panel fn-book">{note.sections.map(([slides,title,body,check],i)=><section id={'note-'+i} key={i}>
-     <span className="eyebrow">PPT {slides} · {two(i+1)}</span><h2>{title}</h2>
+     <span className="eyebrow">PPT {slides}</span><h2>{title}</h2>
+     <FinalSlides key={note.chapter} chapter={note.chapter} section={i} />
      <p>{body}</p><div className="fn-check"><b>복습 질문</b> {check}</div>
    </section>)}</article>
    {note.chapter===8 && <section className="panel fn-extra"><span className="eyebrow">추가 해설 · 교수님 예시 3번</span><h2>전자서명의 다섯 특성</h2><p>위조 불가 · 서명자 인증 · 변경 불가 · 재사용 불가 · 부인 방지. 여기서 변경 불가는 수정한 문서에 기존 서명이 유효하지 않다는 뜻입니다. 재사용 불가는 다른 문서에 서명을 옮길 수 없다는 뜻입니다. 같은 문서의 반복 전송은 거래 번호로 따로 확인합니다.</p></section>}
