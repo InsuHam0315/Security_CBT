@@ -51,8 +51,8 @@ export function Explanation({ q, answer }: { q: Question; answer?: string }) {
     <h3>{q.kind==='essay'?'모범답안':'정답'}</h3><p>{correctText(q)}</p>
     {q.explanation && <p>{q.explanation}</p>}
     {q.rubric && <><h4>자기 평가 요소</h4><ul>{q.rubric.map(r=><li key={r}>{r}</li>)}</ul></>}
-    {q.final.material && <p>계산표는 교수님 예시를 따르고 입력값을 바꿨습니다.</p>}
-    <Link className="button" to={`/final/${q.final.chapter}`}>{q.final.chapter}장 필기노트</Link>
+    {(q.final.calculation === 'PLAYFAIR' || q.final.calculation === 'DES') && <p>교수님 예시의 암호표에 새 입력값을 적용한 문제입니다.</p>}
+    <Link className="button" to={`/lessons/chapter/${q.final.chapter}`}>{q.final.chapter}장 상세 강의</Link>
   </div>;
   return (
     <div className="explanation">

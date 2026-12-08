@@ -58,12 +58,12 @@ export function FinalHub(){
  </div>;
  return <div className="final-lab">
   <div className="fn-heading"><span className="eyebrow">FINAL EXAM · 컴퓨터보안</span>
-   <h1>기말고사 CBT</h1><p>60분 동안 객관식 4문항과 서술·계산형 6문항을 풉니다. 7번 수업 소감은 선택 사항이며 채점에서 제외합니다.</p></div>
+   <h1>기말고사 CBT</h1><p>60분 동안 객관식 4문항, 서술형 4문항, 계산형 2문항을 풉니다. 7번 수업 소감은 선택 사항이며 채점에서 제외합니다.</p></div>
   {profile.draft&&<div className="notice">{profile.draft.title} 진행 중 · <Link to="/quiz">이어서 풀기 →</Link></div>}
   <div className="fn-modes">
    <section className="panel fn-main">
     <span className="eyebrow"><Shuffle size={16}/> 강의 기반 예상문제</span>
-    <h2>랜덤 모의고사</h2><p>선택한 모든 장에서 출제하며 매번 문항과 보기를 섞습니다. 7장을 포함하면 플레이페어와 DES 계산이 한 문제씩 나옵니다.</p>
+    <h2>랜덤 모의고사</h2><p>선택한 모든 장에서 출제하며 이번에 보충한 상세 강의의 서술형도 포함합니다. 7장을 선택하면 플레이페어와 DES S-Box 중 한 유형이 나오며, 다른 계산 문제는 선택한 범위에서 뽑습니다. 문항과 보기는 매번 섞습니다.</p>
     <fieldset className="fn-select"><legend>출제 범위 · {pool.length}문항 중 10문항</legend>
     {chapters.map(c=><button type="button" key={c} aria-pressed={selected.includes(c)} onClick={()=>setSelected(old=>old.includes(c)?old.filter(v=>v!==c):[...old,c])}>{c}장</button>)}</fieldset>
     <div className="actions"><button onClick={()=>setSelected(selected.length===chapters.length?[]:chapters)}>{selected.length===chapters.length?"전체 해제":"전체 선택"}</button><button onClick={()=>setSelected([6,7,8,9])}>예시 범위 6~9장</button></div>
@@ -113,7 +113,7 @@ export function FinalSheet({draft,now,finish}:{draft:ExamDraft;now:number;finish
   {ids.map((id,i)=>{
     const q=id?questionMap[id]:null;
     return <section className="panel fn-question" id={'fq-'+i} key={id??'memo'} aria-labelledby={'stem-'+i}>
-     <span className="eyebrow">{two(i+1)} / {ids.length} · {!q?'선택 · 점수 제외':q.kind==='choice'?'객관식':(q.final?.material||q.past?.material)?'계산형':'서술형'}</span>
+     <span className="eyebrow">{two(i+1)} / {ids.length} · {!q?'선택 · 점수 제외':q.kind==='choice'?'객관식':(q.final?.calculation||q.past?.material)?'계산형':'서술형'}</span>
      <h2 id={'stem-'+i}>{id==='PQ-encrypted-virus'?'암호형 바이러스의 특징을 바탕으로 백신이 이를 분석하고 치료하는 방법을 간단히 설명하시오.':q?.stem??'수업이나 교수님에게 하고 싶은 말'}</h2>
      {q?<PastMaterial q={q}/>:<p>연습용 소감입니다. 내 기록에만 저장되며 교수님께 전송되지 않습니다.</p>}
      {q?.kind==='choice'?<fieldset className="choices"><legend className="sr-only">{i+1}번 보기</legend>

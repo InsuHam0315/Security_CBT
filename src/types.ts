@@ -168,7 +168,13 @@ export interface Question {
   sources: SourceRef[];
   origin: "직접 작성한 예상 연습문제" | "사용자 제공 기출 복습" | "사용자 정리 기반 재구성";
   past?: PastMeta;
-  final?: {chapter: 5|6|7|8|9|10; slides: string; material?: PastMeta['material']};
+  final?: {
+    chapter: 5|6|7|8|9|10;
+    slides: string;
+    material?: PastMeta['material'];
+    calculation?: string;
+    supplemented?: true;
+  };
 }
 export interface ExamBlueprint {
   id: string;

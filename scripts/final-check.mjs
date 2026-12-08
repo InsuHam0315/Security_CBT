@@ -101,14 +101,22 @@ try{
    await main.getByText('채점 요소를 충족했어요',{exact:true}).first().click();
    await main.locator('.result-summary').filter({hasText:'20점'}).waitFor();
    await main.getByText('문제집 선택',{exact:true}).click();
-   for(const ch of [5,6,8,9,10])await button(ch+'장').click();
+   const mockChapter=width===390?7:10;
+   for(const ch of [5,6,7,8,9,10].filter(n=>n!==mockChapter))await button(ch+'장').click();
    await button('랜덤 모의고사 시작').click();
    await main.locator('.fn-question').first().waitFor();
    assert.equal(await main.locator('table').count(),2);
+   const calculationQuestions=main.locator('.fn-question').filter({has:page.locator('.eyebrow').filter({hasText:'계산형'})});
+   assert.equal(await calculationQuestions.count(),2);
+   if(mockChapter===10){
+     assert.match(await calculationQuestions.allTextContents().then(items=>items.join(' ')),/사후확률/);
+     assert.match(await calculationQuestions.allTextContents().then(items=>items.join(' ')),/정밀도·재현율·정확도/);
+   }
+   await calculationQuestions.first().locator('textarea').fill('계산 과정 테스트');
    const choices=await main.locator('.choice').allTextContents();
    assert.equal(choices.length,16);
    await main.locator('input[type=radio]').first().click();
-   await main.locator('.fn-bar small').filter({hasText:'1/10'}).waitFor();
+   await main.locator('.fn-bar small').filter({hasText:'2/10'}).waitFor();
    await page.reload();
    await main.locator('.choice').first().waitFor();
    assert.deepEqual(await main.locator('.choice').allTextContents(),choices);
@@ -117,6 +125,9 @@ try{
    await page.clock.fastForward(3601000);
    await main.locator('.result-summary').waitFor();
    assert.match(await main.innerText(),/시간 만료/);
+   assert.match(await main.innerText(),/계산 과정 테스트/);
+   assert(await main.getByRole('link',{name:mockChapter+'장 상세 강의',exact:true}).count()>0);
+   assert.match(await main.innerText(),/자기 평가 요소/);
    assert.equal(await main.locator('.result-question').count(),10);
    await page.goto(base+'#/wrong');
    await main.locator('.wrong-card').first().waitFor();

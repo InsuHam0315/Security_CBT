@@ -1,6 +1,7 @@
 import type {Question, Topic, PastMeta} from '../types';
 import {pastQuestions,pastPapers} from './past';
 import {notes,type Chapter} from './finalNotes';
+import { supplementedQuestions } from './finalSupplement';
 
 export const exampleIds = pastPapers.find(p=>p.id==='2024-final')!.questionIds;
 export const exampleRefs:Record<string,[Chapter,string]> = {
@@ -188,7 +189,7 @@ export function substitute(bits:string){
 }
 function calc(n:number,suffix:string,stem:string,material:PastMeta['material'],modelAnswer:string,explanation:string,rubric:string[]){
  const q=base(7,n,suffix,stem);
- finalQuestions.push({...q,final:{...q.final!,material},skill:'표 해석',mistake:'계산',modelAnswer,explanation,rubric});
+ finalQuestions.push({...q,final:{...q.final!,material,calculation:n===2?'PLAYFAIR':'DES'},skill:'표 해석',mistake:'계산',modelAnswer,explanation,rubric});
 }
 for(const [index,pairs] of ['AS LF BE TA UK','OR SI FU NA VE','TO SA RX IN LO','CA SE UB HI TS','TH RE MA PK WX','DE MO CR AT IC'].entries()){
  const plain=pairs.split(' ');
@@ -200,3 +201,5 @@ for(const [index,bits] of ['1000 0110 1001','0101 1011 0001','0111 0001 1010','1
  calc(3,'S'+index,bits+'에서 가운데 네 비트에 바로 앞뒤 한 비트를 붙이고 표를 이용해 DES S1 출력과 계산 과정을 쓰시오.',s1,
  output,'입력 '+input+'의 처음과 끝 비트가 행 '+row+', 안쪽 네 비트가 열 '+col+'을 결정한다. 표의 값 '+value+'을 4비트 이진수로 쓰면 '+output+'이다.',['6비트 입력 추출','행과 열의 결정','4비트 출력']);
 }
+
+finalQuestions.push(...supplementedQuestions);

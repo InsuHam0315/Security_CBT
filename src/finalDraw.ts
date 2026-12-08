@@ -1,23 +1,39 @@
-import {finalQuestions} from './content/final';
-import type {Chapter} from './content/finalNotes';
-import {shuffle} from './engine';
-import type {Question} from './types';
+import { finalQuestions } from './content/final';
+import type { Chapter } from './content/finalNotes';
+import { shuffle } from './engine';
+import type { Question } from './types';
 
-export function drawFinal(chapters:Chapter[]){
- const pool=shuffle(finalQuestions.filter(q=>chapters.includes(q.final!.chapter)));
- if(!pool.length)return [];
- const chosen:Question[]=[];
- if(chapters.includes(7)){
-   for(const n of [2,3])chosen.push(pool.find(q=>q.final?.material && q.id.startsWith('FQ7-'+n))!);
- }
- // 계산 두 문제는 별도로 두어 전 범위에서도 7장 개념 문제가 출제되도록 한다.
- const count=(q:Question)=>chosen.filter(x=>!x.final!.material && x.topic===q.topic).length;
- const overlap=(q:Question)=>Number(chosen.some(x=>x.topic===q.topic&&x.final!.slides===q.final!.slides));
- const slots=shuffle([...Array(4).fill('choice'),...Array(6-chosen.length).fill('essay')]);
- for(const kind of slots){
-   const candidates=pool.filter(q=>q.kind===kind&&!q.final!.material&&!chosen.includes(q));
-   candidates.sort((a,b)=>count(a)-count(b)||overlap(a)-overlap(b));
-   chosen.push(candidates[0]);
- }
- return shuffle(chosen.map(q=>q.id));
+type ConceptSlot = 'choice' | 'essay' | 'supplementedEssay';
+
+export function drawFinal(chapters: Chapter[]) {
+  const pool = shuffle(finalQuestions.filter(q => chapters.includes(q.final!.chapter)));
+  if (!pool.length) return [];
+
+  const calculationPool = pool.filter(q => q.final?.calculation);
+  const sampleCalculation = calculationPool.find(q =>
+    q.final!.calculation === 'PLAYFAIR' || q.final!.calculation === 'DES');
+  const first = sampleCalculation ?? calculationPool[0];
+  const otherCalculations = calculationPool.filter(q => q !== first);
+  const second = otherCalculations.find(q => q.topic !== first?.topic)
+    ?? otherCalculations.find(q => q.final?.supplemented)
+    ?? otherCalculations.find(q => q.final?.calculation !== first?.final?.calculation);
+  const calculations = [first, second].filter((q): q is Question => Boolean(q));
+
+  // Balance the concepts separately so a calculation does not replace coverage of a chapter.
+  const concepts: Question[] = [];
+  const chapterCount = (q: Question) => concepts.filter(chosen => chosen.topic === q.topic).length;
+  const repeatedRange = (q: Question) =>
+    Number(concepts.some(chosen => chosen.topic === q.topic && chosen.final!.slides === q.final!.slides));
+  const slots: ConceptSlot[] = [
+    'choice', 'choice', 'choice', 'choice', 'supplementedEssay', 'supplementedEssay',
+    ...Array<ConceptSlot>(4 - calculations.length).fill('essay'),
+  ];
+  for (const slot of shuffle(slots)) {
+    const kind = slot === 'choice' ? 'choice' : 'essay';
+    const available = pool.filter(q => q.kind === kind && !q.final?.calculation && !concepts.includes(q));
+    const candidates = slot === 'supplementedEssay' ? available.filter(q => q.final?.supplemented) : available;
+    candidates.sort((a, b) => chapterCount(a) - chapterCount(b) || repeatedRange(a) - repeatedRange(b));
+    if (candidates[0]) concepts.push(candidates[0]);
+  }
+  return shuffle([...calculations, ...concepts].map(q => q.id));
 }
