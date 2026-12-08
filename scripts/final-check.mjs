@@ -49,16 +49,29 @@ try{
      await main.locator('a[href="#/final/'+ch+'"]').click();
      await main.locator('.fn-book').waitFor();
      assert.equal(await main.locator('.fn-book section').count(),6);
+     assert.equal(await main.getByRole('link',{name:'이 장 상세 강의',exact:true}).getAttribute('href'), '#/lessons/chapter/'+ch);
      const sections=await main.locator('.fn-book section').all();
      for(const section of sections){
        assert.deepEqual(await section.locator(':scope > *').evaluateAll(els=>els.map(e=>e.tagName)),
-         ['SPAN','H2','FIGURE','P','DIV']);
+         ['SPAN','H2','FIGURE','P','DIV','DIV']);
+       assert.deepEqual(await section.locator(':scope > div').evaluateAll(els=>els.map(e=>e.className)),
+         ['fn-keywords','fn-check']);
+       const keywords=await section.locator('.fn-keyword-list li').allTextContents();
+       const terms=await section.locator('.fn-keyword-table tbody th').allTextContents();
+       const definitions=await section.locator('.fn-keyword-table tbody td').allTextContents();
+       assert(keywords.length>=4);
+       assert.equal(new Set(keywords).size,keywords.length);
+       assert.deepEqual(terms,keywords);
+       assert.equal(definitions.length,terms.length);
+       assert(definitions.every(definition=>definition.trim().length>=15));
        const image=section.locator('.fn-slide-preview img');
        await image.scrollIntoViewIfNeeded();
        await page.waitForFunction(e=>e.complete&&e.naturalWidth===1600,await image.elementHandle());
      }
      if(ch===5){
        const shell=sections[1];
+       await shell.locator('.fn-keywords h3').scrollIntoViewIfNeeded();
+       await page.screenshot({path:'test-results/final-keywords-'+width+'.png'});
        await shell.getByRole('button',{name:'PPT 19번 슬라이드 보기',exact:true}).click();
        assert.match(await shell.locator('.fn-slide-preview img').getAttribute('src'),/\/5-19\.webp$/);
        await shell.getByRole('button',{name:'5장 PPT 19번 슬라이드 확대',exact:true}).click();

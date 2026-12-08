@@ -4,6 +4,7 @@ import {ArrowLeft, ArrowRight, BookOpen, ClipboardList, Shuffle, Timer, Check, S
 import {useStudy} from '../context';
 import {questionMap} from '../content';
 import {notes,type Chapter} from '../content/finalNotes';
+import {finalKeywords} from '../content/finalKeywords';
 import {exampleIds,finalQuestions} from '../content/final';
 import {drawFinal} from '../finalDraw';
 import {grade,newDraft} from '../engine';
@@ -41,13 +42,30 @@ export function FinalHub(){
    <Link to="/final"><ArrowLeft size={15}/> 기말고사 CBT</Link>
    <div className="fn-heading"><span className="eyebrow">LECTURE NOTES · 기말 필기노트</span>
    <h1>{two(note.chapter)} {note.title}</h1>
-   <p>소제목마다 관련 PPT 슬라이드와 설명을 배치했습니다. 슬라이드를 누르면 확대할 수 있습니다.</p></div>
+   <p>소제목마다 PPT, 요약 설명, 핵심 단어와 정의를 함께 볼 수 있어요.</p>
+   <Link to={`/lessons/chapter/${note.chapter}`}>이 장 상세 강의 <ArrowRight size={15}/></Link></div>
    <nav className="fn-jump" aria-label="이 장의 목차">{note.sections.map((s,i)=><button key={i} onClick={()=>document.getElementById('note-'+i)?.scrollIntoView()}>{two(i+1)} · {s[1]}</button>)}</nav>
-   <article className="panel fn-book">{note.sections.map(([slides,title,body,check],i)=><section id={'note-'+i} key={i}>
+   <article className="panel fn-book">{note.sections.map(([slides,title,body,check],i)=>{
+     const keywords=finalKeywords[note.chapter][slides];
+     return <section id={'note-'+i} key={i}>
      <span className="eyebrow">PPT {slides}</span><h2>{title}</h2>
      <FinalSlides key={note.chapter} chapter={note.chapter} section={i} />
-     <p>{body}</p><div className="fn-check"><b>복습 질문</b> {check}</div>
-   </section>)}</article>
+     <p>{body}</p>
+     <div className="fn-keywords">
+      <h3>핵심 단어</h3>
+      <ul className="fn-keyword-list" aria-label={`${title} 핵심 단어`}>
+       {keywords.map(([term])=><li key={term}>{term}</li>)}
+      </ul>
+      <table className="fn-keyword-table">
+       <caption className="sr-only">{title} 핵심 단어 뜻과 정의</caption>
+       <thead><tr><th scope="col">단어</th><th scope="col">뜻·정의</th></tr></thead>
+       <tbody>{keywords.map(([term,definition])=><tr key={term}>
+        <th scope="row">{term}</th><td>{definition}</td>
+       </tr>)}</tbody>
+      </table>
+     </div>
+     <div className="fn-check"><b>복습 질문</b> {check}</div>
+   </section>})}</article>
    {note.chapter===8 && <section className="panel fn-extra"><span className="eyebrow">추가 해설 · 교수님 예시 3번</span><h2>전자서명의 다섯 특성</h2><p>위조 불가 · 서명자 인증 · 변경 불가 · 재사용 불가 · 부인 방지. 여기서 변경 불가는 수정한 문서에 기존 서명이 유효하지 않다는 뜻입니다. 재사용 불가는 다른 문서에 서명을 옮길 수 없다는 뜻입니다. 같은 문서의 반복 전송은 거래 번호로 따로 확인합니다.</p></section>}
    {note.chapter===7 && <section className="panel fn-extra"><span className="eyebrow">추가 풀이 · 교수님 예시</span><h2>암호표로 확인하는 두 가지 계산</h2>
      {['PQ-playfair','PQ-des-sbox'].map(id=><details key={id}><summary>{id==='PQ-playfair'?'플레이페어 문자 쌍 변환':'DES S1 행과 열 구하기'}</summary>

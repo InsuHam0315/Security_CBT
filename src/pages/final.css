@@ -216,3 +216,53 @@
 @media (max-width: 600px) {
   .fn-grading-options { grid-template-columns: minmax(0, 1fr); }
 }
+
+.fn-keywords {
+  margin: 24px 0;
+}
+.fn-keywords h3 {
+  margin: 0 0 10px;
+  font-size: 1rem;
+}
+.fn-keyword-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 0 0 12px;
+  padding: 0;
+  list-style: none;
+}
+.fn-keyword-list li {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--accent-dim);
+  color: var(--accent);
+  font-size: .85rem;
+  font-weight: 700;
+}
+.fn-keyword-table {
+  width: 100%;
+  table-layout: fixed;
+  border: 1px solid var(--line);
+  border-collapse: collapse;
+  text-align: left;
+  font-size: .96rem;
+}
+.fn-keyword-table th:first-child { width: 29%; }
+.fn-keyword-table th,
+.fn-keyword-table td {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 12px;
+  vertical-align: top;
+  line-height: 1.65;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.fn-keyword-table thead { background: var(--surface-alt); }
+.fn-keyword-table tbody th { color: var(--text); }
+@media (max-width: 425px) {
+  .fn-keyword-table { font-size: .88rem; }
+  .fn-keyword-table th:first-child { width: 34%; }
+  .fn-keyword-table th, .fn-keyword-table td { padding: 8px; }
+}
