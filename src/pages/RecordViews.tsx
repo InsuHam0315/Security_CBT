@@ -8,7 +8,7 @@ import { updateProfile } from "../storage";
 import { Heading, BookmarkButton } from "../components/UI";
 import { DataChart } from "../components/Chart";
 import { Materials } from "../components/Materials";
-import { Explanation, answerText } from "./Quiz";
+import { Explanation, answerText } from "../components/QuestionExplanation";
 import { PastMaterial } from '../components/PastQuestion';
 
 const date = (s: string) => new Date(s).toLocaleString("ko-KR", {timeZone: "Asia/Seoul", month: "numeric", day: "numeric", hour: "2-digit", minute: "2-digit"});

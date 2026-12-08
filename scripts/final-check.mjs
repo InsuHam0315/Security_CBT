@@ -80,8 +80,24 @@ try{
    assert.equal(await main.locator('.fn-question').count(),11);
    assert.equal(await main.locator('table').count(),2);
    assert.equal(await main.locator('#fq-8 input').count(),4);
-   await main.locator('#fq-0 textarea').fill('한글 답안');
-   await main.locator('#fq-1 input').nth(3).click();
+   const essayQuestion=main.locator('#fq-0');
+   const choiceQuestion=main.locator('#fq-1');
+   assert(await essayQuestion.getByRole('button',{name:'답안 확인',exact:true}).isDisabled());
+   assert.equal(await main.locator('.fn-question .explanation').count(),0);
+   await essayQuestion.locator('textarea').fill('수정 전 답안');
+   await essayQuestion.getByRole('button',{name:'답안 확인',exact:true}).click();
+   await essayQuestion.locator('.explanation').waitFor();
+   await essayQuestion.getByRole('button',{name:'채점 요소를 충족했어요',exact:true}).click();
+   await essayQuestion.locator('.grade-status.correct').waitFor();
+   await essayQuestion.locator('textarea').fill('한글 답안');
+   await essayQuestion.locator('.explanation').waitFor({state:'hidden'});
+   await essayQuestion.getByRole('button',{name:'답안 확인',exact:true}).click();
+   await essayQuestion.getByText('모범답안을 보고 직접 평가하세요.',{exact:true}).waitFor();
+   await essayQuestion.getByRole('button',{name:'채점 요소를 충족했어요',exact:true}).click();
+   await choiceQuestion.locator('input').nth(3).click();
+   await choiceQuestion.getByRole('button',{name:'답안 확인',exact:true}).click();
+   await choiceQuestion.locator('.grade-status.correct').waitFor();
+   assert.equal(await main.locator('.fn-question .explanation').count(),2);
    await main.locator('#fq-6 textarea').fill('수업 소감');
    await button('임시저장').first().click();
    await main.locator('.fn-bar small').filter({hasText:'저장 완료'}).waitFor();
@@ -90,17 +106,18 @@ try{
    assert.equal(await main.locator('#fq-0 textarea').inputValue(),'한글 답안');
    assert.equal(await main.locator('#fq-6 textarea').inputValue(),'수업 소감');
    assert(await main.locator('#fq-1 input').nth(3).isChecked());
+   assert.equal(await main.locator('.fn-question .explanation').count(),2);
    await button('8번 미응답').click();
    await page.waitForFunction(()=>document.querySelector('#fq-7').getBoundingClientRect().top<innerHeight/2);
    await fit();
    await page.screenshot({path:'test-results/sheet-'+width+'.png'});
-   await button('시험 제출').first().click();
+   await button('전체 채점').first().click();
    await main.locator('.result-summary').waitFor();
    assert.equal(await main.locator('.result-question').count(),10);
-   assert.match(await main.locator('.result-summary').innerText(),/1\s*\/\s*10/);
-   await main.getByText('채점 요소를 충족했어요',{exact:true}).first().click();
+   assert.match(await main.locator('.result-summary').innerText(),/2\s*\/\s*10/);
    await main.locator('.result-summary').filter({hasText:'20점'}).waitFor();
    await main.getByText('문제집 선택',{exact:true}).click();
+   await main.getByRole('radio',{name:/전체 제출 후 채점/}).check();
    const mockChapter=width===390?7:10;
    for(const ch of [5,6,7,8,9,10].filter(n=>n!==mockChapter))await button(ch+'장').click();
    await button('랜덤 모의고사 시작').click();
@@ -117,14 +134,20 @@ try{
    assert.equal(choices.length,16);
    await main.locator('input[type=radio]').first().click();
    await main.locator('.fn-bar small').filter({hasText:'2/10'}).waitFor();
+   assert.equal(await main.locator('.fn-question .explanation').count(),0);
+   assert.equal(await button('답안 확인').count(),0);
    await page.reload();
    await main.locator('.choice').first().waitFor();
    assert.deepEqual(await main.locator('.choice').allTextContents(),choices);
    await fit();
-   await page.clock.install();
-   await page.clock.fastForward(3601000);
+   if(width===390){
+     await page.clock.install();
+     await page.clock.fastForward(3601000);
+   }else{
+     await button('전체 채점').first().click();
+   }
    await main.locator('.result-summary').waitFor();
-   assert.match(await main.innerText(),/시간 만료/);
+   if(width===390)assert.match(await main.innerText(),/시간 만료/);
    assert.match(await main.innerText(),/계산 과정 테스트/);
    assert(await main.getByRole('link',{name:mockChapter+'장 상세 강의',exact:true}).count()>0);
    assert.match(await main.innerText(),/자기 평가 요소/);
@@ -133,7 +156,7 @@ try{
    await main.locator('.wrong-card').first().waitFor();
    await fit();
    assert.deepEqual(errors,[]);
-   console.log(width,'notes and slide previews / example / save / reload / scoring / shuffle / timeout / wrong notes OK');
+   console.log(width,'question-by-question review / answer edits / whole-exam grading / save / reload / timeout OK');
    await page.close();
  }
 }finally{await browser.close()}

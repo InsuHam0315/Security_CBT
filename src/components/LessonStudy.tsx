@@ -1,7 +1,7 @@
 import { Link } from "react-router-dom";
 import type { Lesson } from "../types";
 import { caseMap, lessonMap, questionMap } from "../content";
-import { correctText } from "../pages/Quiz";
+import { correctText } from "./QuestionExplanation";
 import { Code, Materials } from "./Materials";
 
 export function LessonPrimer({ lesson }: { lesson: Lesson }) {

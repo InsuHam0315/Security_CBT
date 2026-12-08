@@ -170,3 +170,49 @@
   .detailed-book .fn-slide-caption { gap: 6px; padding: 6px 8px; }
   .detailed-book .fn-slide-caption button { min-width: 34px; min-height: 38px; }
 }
+.fn-grading-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  min-inline-size: 0;
+  margin: 0 0 20px;
+  padding: 12px;
+}
+.fn-grading-options legend {
+  padding: 0 8px;
+  font-weight: 700;
+}
+.fn-grading-options label {
+  display: flex;
+  flex-direction: row;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  cursor: pointer;
+}
+.fn-grading-options label:has(input:checked) {
+  border-color: var(--accent);
+  background: var(--accent-dim);
+}
+.fn-grading-options input {
+  flex-shrink: 0;
+  margin-top: .3em;
+  accent-color: var(--accent);
+}
+.fn-grading-options strong,
+.fn-grading-options small {
+  display: block;
+}
+.fn-grading-options strong { color: var(--text); }
+.fn-grading-options small {
+  line-height: 1.65;
+  color: var(--muted);
+}
+.fn-question-review {
+  margin-top: 14px;
+}
+@media (max-width: 600px) {
+  .fn-grading-options { grid-template-columns: minmax(0, 1fr); }
+}

@@ -6,10 +6,11 @@ import {questionMap} from '../content';
 import {notes,type Chapter} from '../content/finalNotes';
 import {exampleIds,finalQuestions} from '../content/final';
 import {drawFinal} from '../finalDraw';
-import {newDraft} from '../engine';
+import {grade,newDraft} from '../engine';
 import {patchDraft,updateProfile} from '../storage';
 import {AnswerInput} from '../components/AnswerInput';
 import {PastMaterial} from '../components/PastQuestion';
+import {Explanation} from '../components/QuestionExplanation';
 import {FinalSlides} from '../components/FinalSlides';
 import type {ExamDraft} from '../types';
 import './final.css';
@@ -21,6 +22,7 @@ export function FinalHub(){
  const {session,profile,run}=useStudy();
  const [selected,setSelected]=useState<Chapter[]>(chapters);
  const [starting,setStarting]=useState(false);
+ const [mode,setMode]=useState<ExamDraft['mode']>('practice');
  const note=notes.find(n=>String(n.chapter)===chapter);
  const pool=finalQuestions.filter(q=>selected.includes(q.final!.chapter));
  async function start(example:boolean){
@@ -28,7 +30,7 @@ export function FinalHub(){
    if(profile.draft && !window.confirm('진행 중인 풀이가 교체됩니다. 새 시험을 시작할까요?'))return;
    setStarting(true);
    const ids=example?[...exampleIds]:drawFinal(selected);
-   const draft=newDraft(session.userId,'exam',example?'기말고사 · 교수님 예시':'기말고사 · 랜덤 모의고사',ids,60,!example);
+   const draft=newDraft(session.userId,mode,example?'기말고사 · 교수님 예시':'기말고사 · 랜덤 모의고사',ids,60,!example);
    draft.finalMemo='';
    const result=await run(updateProfile(session.userId,p=>{p.draft=draft}));
    setStarting(false);
@@ -58,8 +60,19 @@ export function FinalHub(){
  </div>;
  return <div className="final-lab">
   <div className="fn-heading"><span className="eyebrow">FINAL EXAM · 컴퓨터보안</span>
-   <h1>기말고사 CBT</h1><p>60분 동안 객관식 4문항, 서술형 4문항, 계산형 2문항을 풉니다. 7번 수업 소감은 선택 사항이며 채점에서 제외합니다.</p></div>
+   <h1>기말고사 CBT</h1><p>객관식 4문항, 서술형 4문항, 계산형 2문항을 풉니다. 7번 수업 소감은 선택 사항이며 채점에서 제외합니다.</p></div>
   {profile.draft&&<div className="notice">{profile.draft.title} 진행 중 · <Link to="/quiz">이어서 풀기 →</Link></div>}
+  <fieldset className="panel fn-grading-options">
+   <legend>채점 방식</legend>
+   <label>
+    <input type="radio" name="final-mode" checked={mode==='practice'} onChange={()=>setMode('practice')}/>
+    <span><strong>문항별 확인</strong><small>시간 제한 없이 푼 문제의 해설을 확인하고 전체 채점도 할 수 있어요.</small></span>
+   </label>
+   <label>
+    <input type="radio" name="final-mode" checked={mode==='exam'} onChange={()=>setMode('exam')}/>
+    <span><strong>전체 제출 후 채점</strong><small>60분 동안 시험처럼 풀고 해설을 한꺼번에 확인해요.</small></span>
+   </label>
+  </fieldset>
   <div className="fn-modes">
    <section className="panel fn-main">
     <span className="eyebrow"><Shuffle size={16}/> 강의 기반 예상문제</span>
@@ -74,7 +87,7 @@ export function FinalHub(){
    <ul><li>플레이페어 암호화와 DES S-Box</li><li>RSA·전자서명·공개키의 역할</li><li>악성 코드와 SSO·VPN</li></ul>
    <button onClick={()=>void start(true)} disabled={starting}>교수님 예시 시작 <ArrowRight size={17}/></button></section>
   </div>
-  <p className="muted">답안은 이 브라우저에 자동 저장됩니다. 시간이 끝나면 자동 제출합니다. 객관식은 자동 채점하고, 서술·계산형은 제출 후 모범답안과 채점 요소로 직접 평가합니다.</p>
+  <p className="muted">답안은 이 브라우저에 자동 저장됩니다. 객관식은 자동 채점하고 서술·계산형은 모범답안과 채점 기준으로 직접 평가합니다. 시간 제한이 있는 응시는 만료 시 자동으로 제출됩니다.</p>
   <h2 className="fn-title"><BookOpen size={22}/> 5~10장 강의 필기노트</h2>
   <nav className="fn-cards" aria-label="기말 필기노트">{notes.map(n=><Link key={n.chapter} to={`/final/${n.chapter}`}>
    <strong>{two(n.chapter)}</strong><div><b>{n.title}</b><small>{n.sections[0][1]} 외 {n.sections.length-1}개 주제</small></div><ArrowRight size={17}/></Link>)}</nav>
@@ -87,31 +100,59 @@ export function FinalSheet({draft,now,finish}:{draft:ExamDraft;now:number;finish
  const ids:(string|null)[]=[...draft.questionIds];
  ids.splice(6,0,null);
  const answered=draft.questionIds.filter(id=>draft.answers[id]?.trim()).length;
- const seconds=Math.max(0,Math.ceil((draft.endsAt!-now)/1000));
+ const practice=draft.mode==='practice';
+ const seconds=draft.endsAt===null?null:Math.max(0,Math.ceil((draft.endsAt-now)/1000));
  const value=(id:string|null)=>id===null?draft.finalMemo??'':draft.answers[id]??'';
  const patch=(fn:(d:ExamDraft)=>void)=>run(patchDraft(draft.userId,draft.id,fn));
  const write=async(id:string|null,text:string)=>{
-   const profile=await patch(d=>{if(id===null)d.finalMemo=text;else d.answers[id]=text});
+   const profile=await patch(d=>{
+     if(id===null){
+       d.finalMemo=text;
+     }else if(d.answers[id]!==text){
+       d.answers[id]=text;
+       d.checked=d.checked.filter(checkedId=>checkedId!==id);
+       delete d.selfGrades[id];
+     }
+   });
    const d=profile?.draft;
    return d?.id===draft.id&&(id===null?d.finalMemo:d.answers[id])===text;
  };
+ function check(id:string){
+   return patch(d=>{
+     if(d.mode==='practice'&&d.answers[id]?.trim()&&!d.checked.includes(id))d.checked.push(id);
+   });
+ }
+ function markEssay(id:string,correct:boolean){
+   return patch(d=>{
+     if(d.mode==='practice'&&d.checked.includes(id)&&d.answers[id]?.trim())d.selfGrades[id]=correct;
+   });
+ }
  async function save(){
    const p=await patch(()=>{});
    if(p?.draft?.id===draft.id)setSaved(new Date(p.draft.updatedAt).toLocaleTimeString('ko-KR'));
  }
  function submit(){
-   if(window.confirm(`채점 대상 ${draft.questionIds.length}문항 중 미응답 ${draft.questionIds.length-answered}개입니다. 제출 후에는 답을 변경할 수 없습니다. 제출할까요?`))void finish();
+   if(window.confirm(`채점 대상 ${draft.questionIds.length}문항 중 미응답 ${draft.questionIds.length-answered}개입니다. 제출 후에는 답을 변경할 수 없습니다. 전체 채점할까요?`))void finish();
  }
- const actions=<div className="fn-actions"><button onClick={()=>void save()}><Save size={15}/>임시저장</button><button className="primary" onClick={submit}><Check size={15}/>시험 제출</button></div>;
+ const actions=<div className="fn-actions"><button onClick={()=>void save()}><Save size={15}/>임시저장</button><button className="primary" onClick={submit}><Check size={15}/>전체 채점</button></div>;
  return <div className="final-lab fn-sheet">
   <h1>{draft.title}</h1>
   <header className="fn-bar">
-   <div><strong className={seconds<60?'urgent':''}><Timer size={18}/>{two(Math.floor(seconds/3600))}:{two(Math.floor(seconds/60)%60)}:{two(seconds%60)}</strong>{actions}</div>
+   <div>
+    <strong className={seconds!==null&&seconds<60?'urgent':''}>
+     {seconds===null?'문항별 확인':<><Timer size={18}/>{two(Math.floor(seconds/3600))}:{two(Math.floor(seconds/60)%60)}:{two(seconds%60)}</>}
+    </strong>
+    {actions}
+   </div>
    <nav aria-label="문항 이동">{ids.map((id,i)=><button key={i} aria-label={`${i+1}번 ${value(id).trim()?'응답':'미응답'}`} className={value(id).trim()?'done':''} onClick={()=>document.getElementById('fq-'+i)?.scrollIntoView()}>{i+1}</button>)}</nav>
    <small role="status">{answered}/{draft.questionIds.length} 응답 · 7번 제외 · {saved?saved+' 저장 완료':'자동 저장'}</small>
   </header>
   {ids.map((id,i)=>{
     const q=id?questionMap[id]:null;
+    const answer=value(id);
+    const checked=practice&&!!q&&draft.checked.includes(q.id);
+    const selfGrade=q?draft.selfGrades[q.id]:undefined;
+    const result=checked&&q?grade(q,answer,selfGrade):null;
     return <section className="panel fn-question" id={'fq-'+i} key={id??'memo'} aria-labelledby={'stem-'+i}>
      <span className="eyebrow">{two(i+1)} / {ids.length} · {!q?'선택 · 점수 제외':q.kind==='choice'?'객관식':(q.final?.calculation||q.past?.material)?'계산형':'서술형'}</span>
      <h2 id={'stem-'+i}>{id==='PQ-encrypted-virus'?'암호형 바이러스의 특징을 바탕으로 백신이 이를 분석하고 치료하는 방법을 간단히 설명하시오.':q?.stem??'수업이나 교수님에게 하고 싶은 말'}</h2>
@@ -120,7 +161,20 @@ export function FinalSheet({draft,now,finish}:{draft:ExamDraft;now:number;finish
        {draft.choiceOrders[q.id].map((key,j)=><label className={'choice '+(value(id)===key?'selected':'')} key={key}>
         <input type="radio" name={'option-'+i} checked={value(id)===key} onChange={()=>void write(id,key)}/><span className="choice-number">{j+1}</span>
         <span>{q.choices!.find(c=>c.id===key)!.text}</span></label>)}
-     </fieldset>:<div className="answer-input"><AnswerInput kind="essay" savedValue={value(id)} onSave={v=>write(id,v)}/></div>}
+     </fieldset>:<div className="answer-input"><AnswerInput kind="essay" savedValue={answer} onSave={v=>write(id,v)}/></div>}
+     {practice&&q&&<div className="fn-question-review">
+      {!checked&&<button type="button" disabled={!answer.trim()} onClick={()=>void check(q.id)}><Check size={16}/>답안 확인</button>}
+      {checked&&<>
+       <p role="status" className={`grade-status ${result===true?'correct':result===false?'incorrect':''}`}>
+        {result===null?'모범답안을 보고 직접 평가하세요.':result?'✓ 정답':'× 오답'}
+       </p>
+       <Explanation q={q} answer={answer}/>
+       {q.kind==='essay'&&<div className="actions">
+        <button type="button" aria-pressed={selfGrade===true} onClick={()=>void markEssay(q.id,true)}>채점 요소를 충족했어요</button>
+        <button type="button" aria-pressed={selfGrade===false} onClick={()=>void markEssay(q.id,false)}>다시 복습할게요</button>
+       </div>}
+      </>}
+     </div>}
     </section>
   })}
   {actions}
