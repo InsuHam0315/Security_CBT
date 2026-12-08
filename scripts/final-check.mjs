@@ -12,6 +12,34 @@ try{
    page.on('dialog',d=>d.accept());
    const main=page.locator('main'), button=name=>main.getByRole('button',{name,exact:true});
    const fit=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+width);
+   await page.goto(base+'#/lessons');
+   await main.getByRole('heading',{name:'5~10장 · 중간고사 이후',exact:true}).waitFor();
+   await main.getByText('5장 코드 보안',{exact:true}).click();
+   for(let chapter=5;chapter<=10;chapter++){
+     assert.match(page.url(),new RegExp('/lessons/chapter/'+chapter+'$'));
+     const sections=main.locator(`.detailed-chapter[data-chapter='${chapter}'] .detailed-book > section`);
+     await sections.first().waitFor();
+     assert((await sections.count())>=9);
+     assert((await sections.first().locator('.detailed-explanation > p').count())>=2);
+     const picture=sections.first().locator('.fn-slide-preview img');
+     await picture.scrollIntoViewIfNeeded();
+     await page.waitForFunction(e=>e.complete&&e.naturalWidth===1600,await picture.elementHandle());
+     const heading=await sections.nth(1).locator('h2').innerText();
+     if(width<=760)await main.locator('.mobile-lesson-toc summary').click();
+     const toc=main.locator(width<=760?'.mobile-lesson-toc':'.lesson-toc');
+     await toc.getByRole('button',{name:heading,exact:true}).click();
+     assert.equal(await sections.nth(1).evaluate(el=>document.activeElement===el),true);
+     await fit();
+     if(chapter===5){
+       const shell=sections.filter({hasText:'셸이 하는 일과 SetUID의 권한'});
+       await shell.getByRole('button',{name:'PPT 19번 슬라이드 보기',exact:true}).click();
+       const chart=shell.locator('.fn-slide-preview img');
+       await chart.evaluate(image=>image.decode());
+       assert.match(await chart.getAttribute('src'),/\/5-19\.webp$/);
+       await page.screenshot({path:'test-results/detailed-chapter-'+width+'.png'});
+     }
+     if(chapter<10)await main.getByText('다음 장 읽기',{exact:true}).click();
+   }
    await page.goto(base+'#/final');
    await main.locator('.fn-cards a').first().waitFor();
    assert.equal(await main.locator('.fn-cards a').count(),6);

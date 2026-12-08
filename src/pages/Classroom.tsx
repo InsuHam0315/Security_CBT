@@ -7,6 +7,9 @@ import { useStudy } from "../context";
 import { readLesson, readChapter } from "../storage";
 import { Heading, BookmarkButton } from "../components/UI";
 import { Code, Sources } from "../components/Materials";
+import { detailedLessons } from "../content/detailedLessons";
+import { notes } from "../content/finalNotes";
+import { DetailedChapter } from "./DetailedChapter";
 import { WorkedExamples, LessonLab } from "../components/LessonStudy";
 
 function jump(id: string) {
@@ -30,6 +33,7 @@ export function Classroom() {
   const legacy = lessonMap[token];
   const topicId = legacy?.topic ?? (token === 'chapter' ? location.pathname.split('/')[3] : new URLSearchParams(location.search).get('topic'));
   const topic = topics.find(t=>t.id===topicId);
+  const detailed = token === "chapter" ? notes.find(note => String(note.chapter) === topicId) : undefined;
   const chapterLessons = lessons.filter(l=>l.topic===topicId);
   const { profile,session,run } = useStudy();
   const [query,setQuery] = useState('');
@@ -43,12 +47,17 @@ export function Classroom() {
     }
   },[location.pathname,location.search,session.userId]);
 
+  if (detailed) return <DetailedChapter key={detailed.chapter} note={detailed} />;
   if (token && !topic) return <div className="empty"><h1>강의를 찾을 수 없습니다.</h1><Link to="/lessons">강의실로</Link></div>;
   if (!topic) {
     const visible=topics.filter(t=>lessons.filter(l=>l.topic===t.id).some(l=>`${l.title} ${l.sections.map(s=>s.heading+' '+s.body.join(' ')).join(' ')}`.toLowerCase().includes(query.toLowerCase())));
-    return <><Heading eyebrow="CLASSROOM" title="1~4장 강의실" description="한 장의 전체 내용을 한 페이지에서 읽습니다. PPT 순서의 본문과 추가 해설·가상 사례를 구분했습니다."/>
-    <Link className="button" to="/final">기말 5~10장 필기노트와 모의고사 →</Link>
+    const detailedMatches = notes.filter(note => {
+      const searchable = [note.title, ...detailedLessons[note.chapter].flat().filter(item => typeof item === "string")];
+      return searchable.some(item => item.toLowerCase().includes(query.trim().toLowerCase()));
+    });
+    return <><Heading eyebrow="CLASSROOM" title="컴퓨터보안 강의실" description="원본 PPT의 순서를 따라 장별로 학습합니다."/>
       <label className="chapter-search">강의 내용 검색<input placeholder="예: 모리스, 감사, MACOF, CSRF" value={query} onChange={e=>setQuery(e.target.value)}/></label>
+      {visible.length > 0 && <h2>1~4장</h2>}
       <div className="chapter-cards">{visible.map(t=>{
         const ls=lessons.filter(l=>l.topic===t.id), done=ls.filter(l=>profile.progress.some(p=>p.lessonId===l.id&&p.completed)).length;
         const pages=ls.flatMap(l=>l.sources.flatMap(r=>r.pages));
@@ -59,7 +68,19 @@ export function Classroom() {
           <p className="muted">{done===ls.length?'✓ 읽기 완료':done?`이전 학습 기록 ${done}/${ls.length}단원 보존됨`:'장 전체를 한 페이지에서 학습'}</p>
           <Link className="button primary" to={`/lessons/chapter/${t.id}`}>{topics.indexOf(t)+1}장 전체 읽기<ArrowRight size={16}/></Link>
         </article>;
-      })}</div>{!visible.length&&<p className="empty">검색한 내용이 없습니다.</p>}
+      })}</div>
+      {detailedMatches.length > 0 && <>
+        <h2 className="detailed-catalogue-title">5~10장 · 중간고사 이후</h2>
+        <div className="chapter-cards">{detailedMatches.map(note => <article className="panel chapter-card" key={note.chapter}>
+          <h3><Link to={`/lessons/chapter/${note.chapter}`}>{note.chapter}장 {note.title}</Link></h3>
+          <p className="muted">{detailedLessons[note.chapter].length}개 소제목 · PPT와 함께 읽는 상세 해설</p>
+          <div className="actions">
+            <Link className="button primary" to={`/lessons/chapter/${note.chapter}`}>상세 강의<ArrowRight size={16} /></Link>
+            <Link className="button" to={`/final/${note.chapter}`}>요약 노트</Link>
+          </div>
+        </article>)}</div>
+      </>}
+      {!visible.length && !detailedMatches.length && <p className="empty">검색한 내용이 없습니다.</p>}
     </>;
   }
 
@@ -71,7 +92,7 @@ export function Classroom() {
     {l.sections.map((s,i)=><button className="chapter-toc-detail" key={s.heading} onClick={()=>jump(`${l.id}-s${i}`)}>{s.heading}</button>)}
   </div>)}<button onClick={()=>jump('chapter-extras')}>추가 해설·정정</button><button onClick={()=>jump('chapter-checks')}>직접 작성한 복습 질문</button><button onClick={()=>jump('chapter-practice')}>가상 사례·문제</button></>;
   return <>
-    <div className="lesson-top" id="chapter-top"><Link to="/lessons">← 1~4장 강의실</Link><Link to={`/practice?topic=${topic.id}`}>이 장 문제 연습 →</Link></div>
+    <div className="lesson-top" id="chapter-top"><Link to="/lessons">← 전체 강의</Link><Link to={`/practice?topic=${topic.id}`}>이 장 문제 연습 →</Link></div>
     <Heading eyebrow={`CHAPTER ${chapterNumber} · PPT 순서`} title={topic.title} description="이 페이지에서 장 전체를 읽을 수 있습니다. 본문 옆 슬라이드 번호로 PPT의 같은 위치를 확인하세요."/>
     <div className="lesson-layout chapter-layout">
       <article className="lesson-article chapter-article panel">
@@ -98,7 +119,7 @@ export function Classroom() {
         <section id="chapter-practice"><span className="eyebrow">직접 만든 가상 사례·문제 · PPT 본문과 구분</span><h2>가상 자료로 적용 연습</h2><p>기존 사례와 예상문제는 유지했습니다. 실제 시험 기출이나 교재 연습문제 원문이 아니며, PPT의 모든 항목에 문제가 하나씩 대응하는 구성은 아닙니다.</p>{chapterLessons.map(l=><Practice key={l.id} lesson={l}/>)}</section>
         <Sources refs={[{sourceId:`P${chapterNumber}`,pages:chapterLessons.flatMap(l=>l.sources.flatMap(r=>r.pages))}]}/>
         <div className="actions"><button className="primary" onClick={()=>void run(readChapter(session.userId,topic.id,!done))}><Check size={17}/>{done?'장 전체 읽기 완료 해제':'장 전체 읽기 완료'}</button>
-          {topics[chapterNumber]&&<Link className="button" to={`/lessons/chapter/${topics[chapterNumber].id}`}>다음 장 읽기<ArrowRight size={16}/></Link>}<button onClick={()=>jump('chapter-top')}><ChevronUp size={16}/>맨 위로</button></div>
+          <Link className="button" to={`/lessons/chapter/${topics[chapterNumber]?.id ?? 5}`}>다음 장 읽기<ArrowRight size={16}/></Link><button onClick={()=>jump('chapter-top')}><ChevronUp size={16}/>맨 위로</button></div>
       </article>
       <aside className="lesson-toc chapter-toc panel"><h2>이 장의 목차</h2><nav aria-label="장 목차">{toc}</nav></aside>
     </div>

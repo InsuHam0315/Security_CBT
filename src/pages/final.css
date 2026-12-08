@@ -156,3 +156,17 @@
   min-height: 38px;
   padding: 4px 10px;
 }
+
+.detailed-catalogue-title { margin-top: 40px; }
+.detailed-chapter { scroll-margin-top: 96px; }
+.detailed-book { min-width: 0; margin-top: 0; }
+.detailed-book section:focus { outline: none; }
+.detailed-book section > h2 { overflow-wrap: anywhere; }
+.detailed-book .fn-slides { margin-bottom: 24px; }
+.detailed-book .fn-slide-caption > div { flex-wrap: wrap; }
+.detailed-explanation p + p { margin-top: 14px; }
+.detailed-footer { margin-top: 28px; }
+@media (max-width: 425px) {
+  .detailed-book .fn-slide-caption { gap: 6px; padding: 6px 8px; }
+  .detailed-book .fn-slide-caption button { min-width: 34px; min-height: 38px; }
+}

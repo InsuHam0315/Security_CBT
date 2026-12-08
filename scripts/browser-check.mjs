@@ -39,8 +39,8 @@ try{
   await page.goto(base+'#/practice?topic=B');await page.getByRole('heading',{name:'50문항 복습',exact:true}).waitFor();
   await page.goto(base+'#/lessons/SL18');await page.locator('[data-lesson-id=SL18]').waitFor();
   assert.equal(await page.locator('.chapter-unit').count(),8);
-  await page.goto(base+'#/lessons');assert.equal(await page.locator('.chapter-card').count(),4);
-  report.viewports.push({width,routes:paths.length,maxOverflow:maximum,chapters:4,legacyLink:true,sidebarToggle:width>760});
+  await page.goto(base+'#/lessons');await page.locator('.chapter-card').last().waitFor();assert.equal(await page.locator('.chapter-card').count(),10);
+  report.viewports.push({width,routes:paths.length,maxOverflow:maximum,chapters:10,legacyLink:true,sidebarToggle:width>760});
   await page.goto(base+'#/account');if(width<=760)await page.getByRole('button',{name:'메뉴 열기',exact:true}).click();await page.getByRole('link',{name:'로컬 회원가입',exact:true}).click();await page.getByRole('button',{name:'회원가입',exact:true}).and(page.locator('[aria-pressed="true"]')).waitFor();if(width<=760)await page.getByRole('button',{name:'메뉴 열기',exact:true}).click();await page.getByRole('link',{name:'로컬 로그인·프로필',exact:true}).click();await page.getByRole('button',{name:'로그인',exact:true}).and(page.locator('[aria-pressed="true"]')).waitFor();
   await page.goto(base+'#/reading?case=SC13');await page.getByRole('button',{name:'time-taken',exact:true}).click();await page.getByRole('button',{name:'time-taken',exact:true}).click();assert.equal(await page.locator('th[aria-sort="descending"]').innerText(),'time-taken');
   await page.getByLabel('표 행 필터',{exact:true}).fill('403');assert.equal(await page.locator('tbody tr').count(),1);

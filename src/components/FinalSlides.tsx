@@ -13,10 +13,13 @@ const sectionSlides: Record<Chapter, number[][]> = {
 };
 
 export function FinalSlides({ chapter, section }: { chapter: Chapter; section: number }) {
+  return <SlideViewer chapter={chapter} pages={sectionSlides[chapter][section]} />;
+}
+
+export function SlideViewer({ chapter, pages }: { chapter: Chapter; pages: number[] }) {
   const [selected, setSelected] = useState(0);
   const [zoomed, setZoomed] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
-  const pages = sectionSlides[chapter][section];
   const page = pages[selected];
   const label = `${chapter}장 PPT ${page}번 슬라이드`;
   const url = `${import.meta.env.BASE_URL}final-slides/${chapter}-${page}.webp`;

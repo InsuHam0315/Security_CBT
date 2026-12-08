@@ -60,6 +60,10 @@ export function SidebarNav() {
       <div className="nav-children" id={`nav-${id}`} hidden={!open[id]}>
         {items.map(renderItem)}
         {id === "lessons" && topics.map((t) => renderItem({label: t.title, to: `/lessons/chapter/${t.id}`, completed: lessons.filter(l=>l.topic===t.id).every(l=>profile.progress.some(p=>p.lessonId===l.id&&p.completed))}))}
+        {id === "lessons" && notes.map(note => renderItem({
+          label: `${String(note.chapter).padStart(2, "0")} ${note.title}`,
+          to: `/lessons/chapter/${note.chapter}`,
+        }))}
       </div>
     </div>)}
   </nav>;
