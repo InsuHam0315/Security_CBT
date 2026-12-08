@@ -1,3 +1,4 @@
+import {finalQuestions,finalTopics} from './final';
 import sourceData from "./sources.json";
 import topicData from "./topics.json";
 import lessonData from "./lessons.json";
@@ -20,9 +21,9 @@ export const cases = caseData as CaseStudy[];
 export const questions = questionData as Question[];
 export const blueprints = blueprintData as ExamBlueprint[];
 export const lessonMap = Object.fromEntries(lessons.map((l) => [l.id, l]));
-export const allQuestions = [...questions, ...pastQuestions];
+export const allQuestions = [...questions, ...pastQuestions, ...finalQuestions];
 export const allCases = [...cases, ...pastCases];
-export const allTopics = [...topics, ...pastTopics];
+export const allTopics = [...topics, ...pastTopics, ...finalTopics];
 export const caseMap = Object.fromEntries(allCases.map((c) => [c.id, c]));
 export const questionMap = Object.fromEntries(allQuestions.map((q) => [q.id, q]));
 export const sourceMap = Object.fromEntries(sources.map((s) => [s.id, s]));

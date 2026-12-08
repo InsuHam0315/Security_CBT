@@ -1,0 +1,126 @@
+import {useState} from 'react';
+import {Link,useNavigate,useParams} from 'react-router-dom';
+import {ArrowLeft, ArrowRight, BookOpen, ClipboardList, Shuffle, Timer, Check, Save} from 'lucide-react';
+import {useStudy} from '../context';
+import {questionMap} from '../content';
+import {notes,type Chapter} from '../content/finalNotes';
+import {exampleIds,finalQuestions} from '../content/final';
+import {drawFinal} from '../finalDraw';
+import {newDraft} from '../engine';
+import {patchDraft,updateProfile} from '../storage';
+import {AnswerInput} from '../components/AnswerInput';
+import {PastMaterial} from '../components/PastQuestion';
+import type {ExamDraft} from '../types';
+import './final.css';
+
+const chapters=notes.map(n=>n.chapter);
+const two=(x:number)=>String(x).padStart(2,'0');
+export function FinalHub(){
+ const {chapter}=useParams(),navigate=useNavigate();
+ const {session,profile,run}=useStudy();
+ const [selected,setSelected]=useState<Chapter[]>(chapters);
+ const [starting,setStarting]=useState(false);
+ const note=notes.find(n=>String(n.chapter)===chapter);
+ const pool=finalQuestions.filter(q=>selected.includes(q.final!.chapter));
+ async function start(example:boolean){
+   if(starting || (!example&&!pool.length))return;
+   if(profile.draft && !window.confirm('진행 중인 풀이가 교체됩니다. 새 시험을 시작할까요?'))return;
+   setStarting(true);
+   const ids=example?[...exampleIds]:drawFinal(selected);
+   const draft=newDraft(session.userId,'exam',example?'기말고사 · 교수님 예시':'기말고사 · 랜덤 모의고사',ids,60,!example);
+   draft.finalMemo='';
+   const result=await run(updateProfile(session.userId,p=>{p.draft=draft}));
+   setStarting(false);
+   if(result?.draft?.id===draft.id)navigate('/quiz');
+ }
+ if(chapter&&!note)return <Link to="/final">기말고사 CBT로 돌아가기</Link>;
+ if(note)return <div className="final-lab">
+   <Link to="/final"><ArrowLeft size={15}/> 기말고사 CBT</Link>
+   <div className="fn-heading"><span className="eyebrow">LECTURE NOTES · 기말 필기노트</span>
+   <h1>{two(note.chapter)} {note.title}</h1>
+   <p>강의 슬라이드 순서에 따른 요약입니다. 각 절의 복습 질문은 학습용으로 추가했습니다.</p></div>
+   <nav className="fn-jump" aria-label="이 장의 목차">{note.sections.map((s,i)=><button key={i} onClick={()=>document.getElementById('note-'+i)?.scrollIntoView()}>{two(i+1)} · {s[1]}</button>)}</nav>
+   <article className="panel fn-book">{note.sections.map(([slides,title,body,check],i)=><section id={'note-'+i} key={i}>
+     <span className="eyebrow">PPT {slides} · {two(i+1)}</span><h2>{title}</h2>
+     <p>{body}</p><div className="fn-check"><b>복습 질문</b> {check}</div>
+   </section>)}</article>
+   {note.chapter===8 && <section className="panel fn-extra"><span className="eyebrow">추가 해설 · 교수님 예시 3번</span><h2>전자서명의 다섯 특성</h2><p>위조 불가 · 서명자 인증 · 변경 불가 · 재사용 불가 · 부인 방지. 여기서 변경 불가는 수정한 문서에 기존 서명이 유효하지 않다는 뜻입니다. 재사용 불가는 다른 문서에 서명을 옮길 수 없다는 뜻입니다. 같은 문서의 반복 전송은 거래 번호로 따로 확인합니다.</p></section>}
+   {note.chapter===7 && <section className="panel fn-extra"><span className="eyebrow">추가 풀이 · 교수님 예시</span><h2>암호표로 확인하는 두 가지 계산</h2>
+     {['PQ-playfair','PQ-des-sbox'].map(id=><details key={id}><summary>{id==='PQ-playfair'?'플레이페어 문자 쌍 변환':'DES S1 행과 열 구하기'}</summary>
+       <p>{questionMap[id].stem}</p><PastMaterial q={questionMap[id]}/><p>{id==='PQ-playfair'?'BE는 직사각형이므로 OG, LF는 같은 열이므로 VL, AS는 같은 행이므로 SI로 변환한다. 전체 결과는 다음과 같다. ':''}{questionMap[id].modelAnswer}</p></details>)}</section>}
+   <div className="actions">
+    <Link className="button primary" to={`/practice?topic=T${note.chapter}`}>이 장 문제 연습 <ArrowRight size={16}/></Link>
+    {note.chapter<10&&<Link className="button" to={`/final/${note.chapter+1}`}>다음 장 →</Link>}
+    <Link className="button" to="/final">기말 모의고사</Link>
+   </div>
+ </div>;
+ return <div className="final-lab">
+  <div className="fn-heading"><span className="eyebrow">FINAL EXAM · 컴퓨터보안</span>
+   <h1>기말고사 CBT</h1><p>60분 동안 객관식 4문항과 서술·계산형 6문항을 풉니다. 7번 수업 소감은 선택 사항이며 채점에서 제외합니다.</p></div>
+  {profile.draft&&<div className="notice">{profile.draft.title} 진행 중 · <Link to="/quiz">이어서 풀기 →</Link></div>}
+  <div className="fn-modes">
+   <section className="panel fn-main">
+    <span className="eyebrow"><Shuffle size={16}/> 강의 기반 예상문제</span>
+    <h2>랜덤 모의고사</h2><p>선택한 모든 장에서 출제하며 매번 문항과 보기를 섞습니다. 7장을 포함하면 플레이페어와 DES 계산이 한 문제씩 나옵니다.</p>
+    <fieldset className="fn-select"><legend>출제 범위 · {pool.length}문항 중 10문항</legend>
+    {chapters.map(c=><button type="button" key={c} aria-pressed={selected.includes(c)} onClick={()=>setSelected(old=>old.includes(c)?old.filter(v=>v!==c):[...old,c])}>{c}장</button>)}</fieldset>
+    <div className="actions"><button onClick={()=>setSelected(selected.length===chapters.length?[]:chapters)}>{selected.length===chapters.length?"전체 해제":"전체 선택"}</button><button onClick={()=>setSelected([6,7,8,9])}>예시 범위 6~9장</button></div>
+    <button className="primary" disabled={!pool.length||starting} onClick={()=>void start(false)}>{pool.length?'랜덤 모의고사 시작':'한 장 이상 선택하세요'} <ArrowRight size={17}/></button>
+   </section>
+   <section className="panel"><span className="eyebrow"><ClipboardList size={16}/> 2024 기말 · 예시 재구성</span>
+   <h2>교수님 예시 풀기</h2><p>제공된 화면 5장의 문항과 보기 순서를 유지했습니다. 뜻이 모호한 표현은 다듬고 계산에 필요한 표를 옮겼습니다.</p>
+   <ul><li>플레이페어 암호화와 DES S-Box</li><li>RSA·전자서명·공개키의 역할</li><li>악성 코드와 SSO·VPN</li></ul>
+   <button onClick={()=>void start(true)} disabled={starting}>교수님 예시 시작 <ArrowRight size={17}/></button></section>
+  </div>
+  <p className="muted">답안은 이 브라우저에 자동 저장됩니다. 시간이 끝나면 자동 제출합니다. 객관식은 자동 채점하고, 서술·계산형은 제출 후 모범답안과 채점 요소로 직접 평가합니다.</p>
+  <h2 className="fn-title"><BookOpen size={22}/> 5~10장 강의 필기노트</h2>
+  <nav className="fn-cards" aria-label="기말 필기노트">{notes.map(n=><Link key={n.chapter} to={`/final/${n.chapter}`}>
+   <strong>{two(n.chapter)}</strong><div><b>{n.title}</b><small>{n.sections[0][1]} 외 {n.sections.length-1}개 주제</small></div><ArrowRight size={17}/></Link>)}</nav>
+ </div>
+}
+
+export function FinalSheet({draft,now,finish}:{draft:ExamDraft;now:number;finish:(expired?:boolean)=>Promise<void>}){
+ const {run}=useStudy();
+ const [saved,setSaved]=useState('');
+ const ids:(string|null)[]=[...draft.questionIds];
+ ids.splice(6,0,null);
+ const answered=draft.questionIds.filter(id=>draft.answers[id]?.trim()).length;
+ const seconds=Math.max(0,Math.ceil((draft.endsAt!-now)/1000));
+ const value=(id:string|null)=>id===null?draft.finalMemo??'':draft.answers[id]??'';
+ const patch=(fn:(d:ExamDraft)=>void)=>run(patchDraft(draft.userId,draft.id,fn));
+ const write=async(id:string|null,text:string)=>{
+   const profile=await patch(d=>{if(id===null)d.finalMemo=text;else d.answers[id]=text});
+   const d=profile?.draft;
+   return d?.id===draft.id&&(id===null?d.finalMemo:d.answers[id])===text;
+ };
+ async function save(){
+   const p=await patch(()=>{});
+   if(p?.draft?.id===draft.id)setSaved(new Date(p.draft.updatedAt).toLocaleTimeString('ko-KR'));
+ }
+ function submit(){
+   if(window.confirm(`채점 대상 ${draft.questionIds.length}문항 중 미응답 ${draft.questionIds.length-answered}개입니다. 제출 후에는 답을 변경할 수 없습니다. 제출할까요?`))void finish();
+ }
+ const actions=<div className="fn-actions"><button onClick={()=>void save()}><Save size={15}/>임시저장</button><button className="primary" onClick={submit}><Check size={15}/>시험 제출</button></div>;
+ return <div className="final-lab fn-sheet">
+  <h1>{draft.title}</h1>
+  <header className="fn-bar">
+   <div><strong className={seconds<60?'urgent':''}><Timer size={18}/>{two(Math.floor(seconds/3600))}:{two(Math.floor(seconds/60)%60)}:{two(seconds%60)}</strong>{actions}</div>
+   <nav aria-label="문항 이동">{ids.map((id,i)=><button key={i} aria-label={`${i+1}번 ${value(id).trim()?'응답':'미응답'}`} className={value(id).trim()?'done':''} onClick={()=>document.getElementById('fq-'+i)?.scrollIntoView()}>{i+1}</button>)}</nav>
+   <small role="status">{answered}/{draft.questionIds.length} 응답 · 7번 제외 · {saved?saved+' 저장 완료':'자동 저장'}</small>
+  </header>
+  {ids.map((id,i)=>{
+    const q=id?questionMap[id]:null;
+    return <section className="panel fn-question" id={'fq-'+i} key={id??'memo'} aria-labelledby={'stem-'+i}>
+     <span className="eyebrow">{two(i+1)} / {ids.length} · {!q?'선택 · 점수 제외':q.kind==='choice'?'객관식':(q.final?.material||q.past?.material)?'계산형':'서술형'}</span>
+     <h2 id={'stem-'+i}>{id==='PQ-encrypted-virus'?'암호형 바이러스의 특징을 바탕으로 백신이 이를 분석하고 치료하는 방법을 간단히 설명하시오.':q?.stem??'수업이나 교수님에게 하고 싶은 말'}</h2>
+     {q?<PastMaterial q={q}/>:<p>연습용 소감입니다. 내 기록에만 저장되며 교수님께 전송되지 않습니다.</p>}
+     {q?.kind==='choice'?<fieldset className="choices"><legend className="sr-only">{i+1}번 보기</legend>
+       {draft.choiceOrders[q.id].map((key,j)=><label className={'choice '+(value(id)===key?'selected':'')} key={key}>
+        <input type="radio" name={'option-'+i} checked={value(id)===key} onChange={()=>void write(id,key)}/><span className="choice-number">{j+1}</span>
+        <span>{q.choices!.find(c=>c.id===key)!.text}</span></label>)}
+     </fieldset>:<div className="answer-input"><AnswerInput kind="essay" savedValue={value(id)} onSave={v=>write(id,v)}/></div>}
+    </section>
+  })}
+  {actions}
+ </div>
+}

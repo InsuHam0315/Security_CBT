@@ -14,7 +14,7 @@ export function PastProvenance({q, explanation=false}:{q:Question; explanation?:
 }
 
 export function PastMaterial({q}:{q:Question}) {
-  const material=q.past?.material;
+  const material=q.final?.material ?? q.past?.material;
   if (!material) return null;
   return <section className="past-material" aria-label="문제 조건 자료">
     <h3>{material.title}</h3><p>{material.description}</p>

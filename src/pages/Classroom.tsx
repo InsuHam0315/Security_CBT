@@ -47,6 +47,7 @@ export function Classroom() {
   if (!topic) {
     const visible=topics.filter(t=>lessons.filter(l=>l.topic===t.id).some(l=>`${l.title} ${l.sections.map(s=>s.heading+' '+s.body.join(' ')).join(' ')}`.toLowerCase().includes(query.toLowerCase())));
     return <><Heading eyebrow="CLASSROOM" title="1~4장 강의실" description="한 장의 전체 내용을 한 페이지에서 읽습니다. PPT 순서의 본문과 추가 해설·가상 사례를 구분했습니다."/>
+    <Link className="button" to="/final">기말 5~10장 필기노트와 모의고사 →</Link>
       <label className="chapter-search">강의 내용 검색<input placeholder="예: 모리스, 감사, MACOF, CSRF" value={query} onChange={e=>setQuery(e.target.value)}/></label>
       <div className="chapter-cards">{visible.map(t=>{
         const ls=lessons.filter(l=>l.topic===t.id), done=ls.filter(l=>profile.progress.some(p=>p.lessonId===l.id&&p.completed)).length;

@@ -1,0 +1,77 @@
+import {chromium} from 'playwright';
+import assert from 'node:assert/strict';
+import {mkdir} from 'node:fs/promises';
+const base=process.argv[2]??'http://127.0.0.1:4175/Security_CBT/';
+const browser=await chromium.launch({headless:true,...(process.platform==='win32'?{channel:'msedge'}:{})});
+await mkdir('test-results',{recursive:true});
+try{
+ for(const width of [390,1440]){
+   const page=await browser.newPage({viewport:{width,height:900}}),errors=[];
+   page.setDefaultTimeout(8000);
+   page.on('pageerror',e=>errors.push(e.message));
+   page.on('dialog',d=>d.accept());
+   const main=page.locator('main'), button=name=>main.getByRole('button',{name,exact:true});
+   const fit=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+width);
+   await page.goto(base+'#/final');
+   await main.locator('.fn-cards a').first().waitFor();
+   assert.equal(await main.locator('.fn-cards a').count(),6);
+   await fit();
+   await page.screenshot({path:'test-results/final-'+width+'.png'});
+   for(let ch=5;ch<=10;ch++){
+     await main.locator('a[href="#/final/'+ch+'"]').click();
+     await main.locator('.fn-book').waitFor();
+     assert.equal(await main.locator('.fn-book section').count(),6);
+     await fit();
+     await main.getByText('기말 모의고사',{exact:true}).click();
+   }
+   await button('교수님 예시 시작').click();
+   await main.locator('.fn-sheet').waitFor();
+   assert.equal(await main.locator('.fn-question').count(),11);
+   assert.equal(await main.locator('table').count(),2);
+   assert.equal(await main.locator('#fq-8 input').count(),4);
+   await main.locator('#fq-0 textarea').fill('한글 답안');
+   await main.locator('#fq-1 input').nth(3).click();
+   await main.locator('#fq-6 textarea').fill('수업 소감');
+   await button('임시저장').first().click();
+   await main.locator('.fn-bar small').filter({hasText:'저장 완료'}).waitFor();
+   await page.reload();
+   await main.locator('.fn-question').first().waitFor();
+   assert.equal(await main.locator('#fq-0 textarea').inputValue(),'한글 답안');
+   assert.equal(await main.locator('#fq-6 textarea').inputValue(),'수업 소감');
+   assert(await main.locator('#fq-1 input').nth(3).isChecked());
+   await button('8번 미응답').click();
+   await page.waitForFunction(()=>document.querySelector('#fq-7').getBoundingClientRect().top<innerHeight/2);
+   await fit();
+   await page.screenshot({path:'test-results/sheet-'+width+'.png'});
+   await button('시험 제출').first().click();
+   await main.locator('.result-summary').waitFor();
+   assert.equal(await main.locator('.result-question').count(),10);
+   assert.match(await main.locator('.result-summary').innerText(),/1\s*\/\s*10/);
+   await main.getByText('채점 요소를 충족했어요',{exact:true}).first().click();
+   await main.locator('.result-summary').filter({hasText:'20점'}).waitFor();
+   await main.getByText('문제집 선택',{exact:true}).click();
+   for(const ch of [5,6,8,9,10])await button(ch+'장').click();
+   await button('랜덤 모의고사 시작').click();
+   await main.locator('.fn-question').first().waitFor();
+   assert.equal(await main.locator('table').count(),2);
+   const choices=await main.locator('.choice').allTextContents();
+   assert.equal(choices.length,16);
+   await main.locator('input[type=radio]').first().click();
+   await main.locator('.fn-bar small').filter({hasText:'1/10'}).waitFor();
+   await page.reload();
+   await main.locator('.choice').first().waitFor();
+   assert.deepEqual(await main.locator('.choice').allTextContents(),choices);
+   await fit();
+   await page.clock.install();
+   await page.clock.fastForward(3601000);
+   await main.locator('.result-summary').waitFor();
+   assert.match(await main.innerText(),/시간 만료/);
+   assert.equal(await main.locator('.result-question').count(),10);
+   await page.goto(base+'#/wrong');
+   await main.locator('.wrong-card').first().waitFor();
+   await fit();
+   assert.deepEqual(errors,[]);
+   console.log(width,'notes / example / save / reload / scoring / shuffle / timeout / wrong notes OK');
+   await page.close();
+ }
+}finally{await browser.close()}

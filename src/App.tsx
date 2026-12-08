@@ -58,6 +58,7 @@ import { QuizStart, FocusPracticeStart } from "./pages/QuizStart";
 import { SidebarNav } from "./components/SidebarNav";
 import { Guide } from "./pages/Guide";
 import { Textbook, SourceGuide } from "./pages/Textbook";
+import { FinalHub } from './pages/Final';
 import { PastExams } from './pages/PastExams';
 import { pastQuestions } from './content/past';
 import "./style.css";
@@ -138,7 +139,7 @@ function Shell() {
         <SidebarNav />
         <div className="sidebar-bottom">
           <div className="mini-progress">
-            <span>강의 진행</span>
+            <span>중간 강의 진행</span>
             <b>
               {completed} / 4장
             </b>
@@ -231,6 +232,7 @@ function Shell() {
             <Route path="/guide" element={<Guide />} />
             <Route path="/textbook" element={<Textbook />} />
             <Route path="/sources" element={<SourceGuide />} />
+            <Route path="/final/:chapter?" element={<FinalHub />} />
             <Route path="/past-exams/:paperId?" element={<PastExams key={location.pathname+location.search+session.userId}/>} />
             <Route path="/lessons/*" element={<Classroom />} />
             <Route
@@ -293,8 +295,9 @@ function Home() {
       <div className="welcome">
         <span className="eyebrow">YOUR STUDY SPACE</span>
         <p>{session.displayName}님, 오늘도 한 개의 근거부터.</p>
-        <span className="tag">사용자 확인 범위: 1~4장</span>
+        <span className="tag">중간 1~4장 · 기말 학습 5~10장</span>
       </div>
+      <Link className="final-home" to="/final"><GraduationCap size={28}/><div><strong>기말고사 CBT</strong><span>5~10장 필기노트 · 랜덤 모의고사 · 교수님 예시</span></div><ArrowRight/></Link>
       <section className="hero glass">
         <div className="hero-copy">
           <div className="hero-kicker"><span className="live-dot" /> 정보 보안 개론 · 1~4장</div>

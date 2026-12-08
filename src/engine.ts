@@ -124,9 +124,10 @@ export function selectQuestions({
 }): { ids: string[]; available: number } {
   if (!pool.length) return { ids: [], available: 0 };
   const allowed = new Set(pool.map((q) => q.id));
-  const groups = allCases.filter((c) =>
-    c.questionIds.some((id) => allowed.has(id)),
-  );
+  const groups: Pick<CaseStudy, 'id'|'topic'|'questionIds'>[] = [
+    ...allCases.filter(c => c.questionIds.some(id => allowed.has(id))),
+    ...pool.filter(q=>q.final).map(q=>({id:q.caseId,topic:q.topic,questionIds:[q.id]})),
+  ];
   const ordered = random
     ? shuffle(groups)
     : [...groups].sort((a, b) => {
@@ -134,7 +135,7 @@ export function selectQuestions({
           bi = priority.indexOf(b.id);
         return (ai < 0 ? 999 : ai) - (bi < 0 ? 999 : bi);
       });
-  const chosen: CaseStudy[] = [];
+  const chosen: typeof groups = [];
   // 범위에 존재하는 각 주제의 사례를 먼저 하나씩. 한 사례의 문항은 항상 연속.
   for (const t of allTopics) {
     const c = ordered.find((c) => c.topic === t.id);
@@ -209,6 +210,7 @@ export function scoreDraft(d: ExamDraft, expired = false): Attempt {
     title: d.title,
     mode: d.mode,
     questionIds: d.questionIds,
+    ...(d.finalMemo !== undefined ? {finalMemo:d.finalMemo} : {}),
     answers: d.answers,
     grades,
     correct,

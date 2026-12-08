@@ -1,4 +1,4 @@
-export type TopicId = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H";
+export type TopicId = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | `T${5|6|7|8|9|10}`;
 export interface PastMeta {
   status: "기출 복원" | "정리자료 재구성";
   occurrences: { sourceId: string; locator: string }[];
@@ -168,6 +168,7 @@ export interface Question {
   sources: SourceRef[];
   origin: "직접 작성한 예상 연습문제" | "사용자 제공 기출 복습" | "사용자 정리 기반 재구성";
   past?: PastMeta;
+  final?: {chapter: 5|6|7|8|9|10; slides: string; material?: PastMeta['material']};
 }
 export interface ExamBlueprint {
   id: string;
@@ -204,6 +205,7 @@ export interface ExamDraft extends Owned {
   title: string;
   questionIds: string[];
   choiceOrders: Record<string, string[]>;
+  finalMemo?: string;
   answers: Record<string, Answer>;
   reviewed: string[];
   checked: string[];
@@ -217,6 +219,7 @@ export interface Attempt extends Owned {
   title: string;
   mode: "practice" | "exam";
   questionIds: string[];
+  finalMemo?: string;
   answers: Record<string, Answer>;
   grades: Record<string, boolean | null>;
   correct: number;
