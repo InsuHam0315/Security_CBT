@@ -84,9 +84,18 @@ export function grade(
   answer: Answer | undefined,
   selfGrade?: boolean,
 ): boolean | null {
+  if (q.book?.keywords) {
+    const score = checkKeywords(q, answer)!;
+    return score.earned === score.total;
+  }
   if (q.kind === "essay") return answer?.trim() ? (selfGrade ?? null) : false;
   if (!answer?.trim()) return false;
   if (q.kind === "choice") return answer === q.correctId;
+  if (q.kind === "short" && q.book) {
+    if (q.book.multiple || q.book.matching) return q.accepted!.includes(answer);
+    const compact = (v:string) => normalize(v).replaceAll('->','').replace(/[\s,·→>、]+/g,'').replace(/\.$/,'');
+    return q.accepted!.some(a=>compact(a)===compact(answer));
+  }
   if (q.kind === "short")
     return q.accepted!.some((a) => normalize(a) === normalize(answer));
   const clean = answer.trim();
@@ -101,7 +110,7 @@ export function grade(
 export const normalize = (s: string) =>
   s.normalize("NFKC").trim().toLocaleLowerCase().replace(/\s+/g, " ");
 export function checkKeywords(q: Question, answer = "") {
-  const criteria = q.past?.keywords;
+  const criteria = q.book?.keywords ?? q.past?.keywords;
   if (!criteria?.length) return null;
   const input = answer.replaceAll("₂", "(2)").normalize("NFKC").toLowerCase().replace(/[^\S\n]+/g, " ");
   const checks = criteria.map(({ label, accepts }) => ({
@@ -158,7 +167,7 @@ export function selectQuestions({
   const allowed = new Set(pool.map((q) => q.id));
   const groups: Pick<CaseStudy, 'id'|'topic'|'questionIds'>[] = [
     ...allCases.filter(c => c.questionIds.some(id => allowed.has(id))),
-    ...pool.filter(q=>q.final).map(q=>({id:q.caseId,topic:q.topic,questionIds:[q.id]})),
+    ...pool.filter(q=>q.final || q.book).map(q=>({id:q.caseId,topic:q.topic,questionIds:[q.id]})),
   ];
   const ordered = random
     ? shuffle(groups)
@@ -211,7 +220,7 @@ export function newDraft(
     choiceOrders: Object.fromEntries(
       ids.map((id) => [
         id,
-        shuffleChoices
+        shuffleChoices && !questionMap[id].book
           ? shuffle(questionMap[id].choices?.map((c) => c.id) ?? [])
           : (questionMap[id].choices?.map((c) => c.id) ?? []),
       ]),
@@ -226,7 +235,7 @@ export function newDraft(
   };
 }
 export function scoreDraft(d: ExamDraft, expired = false): Attempt {
-  const keywordGrading = d.questionIds.some((id) => questionMap[id].past?.keywords?.length);
+  const keywordGrading = d.questionIds.some((id) => questionMap[id].past?.keywords?.length || questionMap[id].book?.keywords?.length);
   const now = new Date().toISOString();
   const attempt = {
     id: d.id,

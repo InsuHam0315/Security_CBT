@@ -14,10 +14,15 @@ export function PastProvenance({q, explanation=false}:{q:Question; explanation?:
 }
 
 export function PastMaterial({q}:{q:Question}) {
-  const material=q.final?.material ?? q.past?.material;
+  const material=q.book?.material ?? q.final?.material ?? q.past?.material;
+  if (q.book && !material) return <>
+    {q.book.passage && <div className="book-passage">{q.book.passage}</div>}
+    {q.book.code && <pre className="ppt-code" tabIndex={0}><code>{q.book.code}</code></pre>}
+    {q.book.condition && <p className="book-condition"><b>채점 조건</b> · {q.book.condition}</p>}
+  </>;
   if (!material) return null;
   return <section className="past-material" aria-label="문제 조건 자료">
-    <h3>{material.title}</h3><p>{material.description}</p>
+    {q.book?.condition && <p className="book-condition"><b>채점 조건</b> · {q.book.condition}</p>}<h3>{material.title}</h3><p>{material.description}</p>
     <div className="table-scroll" tabIndex={0} aria-label={`${material.title} 가로 스크롤`}>
       <table><thead><tr>{material.columns.map((c,i)=><th key={i} scope="col">{c}</th>)}</tr></thead><tbody>{material.rows.map((row,i)=><tr key={i}>{row.map((c,j)=><td key={j}>{c}</td>)}</tr>)}</tbody></table>
     </div>

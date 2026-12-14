@@ -1,3 +1,5 @@
+import { bookAnswer } from './BookQuestion';
+import { circles, letters } from '../content/textbook';
 import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { lessonMap } from "../content";
@@ -10,7 +12,7 @@ import { PastProvenance } from "./PastQuestion";
 export function answerText(q: Question, value: string | undefined) {
   return !value?.trim()
     ? "미응답"
-    : q.kind === "choice"
+    : q.book && q.kind !== "choice" ? bookAnswer(q.book,value) : q.kind === "choice"
       ? (q.choices!.find((c) => c.id === value)?.text ?? "유효하지 않은 선지")
       : value;
 }
@@ -28,6 +30,25 @@ export function Explanation({ q, answer, useKeywords = true }: {
 }) {
   const ref = exampleRefs[q.id];
   const keywords = useKeywords ? checkKeywords(q, answer) : null;
+  if (q.book) {
+    const {chapter,number,page,source,matching}=q.book;
+    return <div className="explanation book-explanation">
+      <span className="eyebrow">교재 {chapter}장 · {page}쪽 · {number}번</span>
+      <h3>{q.kind==='essay'?'모범답안':'정답'}</h3>
+      <p>{q.correctId && circles[+q.correctId-1]+' '}{correctText(q)}</p>
+      {answer!==undefined && <p>내 답 · {answerText(q,answer)}</p>}
+      {keywords && <section className="keyword-score" aria-label="핵심어 채점 결과">
+        <h4>핵심어 채점 · {keywords.earned} / {keywords.total}점</h4>
+        <ul>{keywords.checks.map(({matched,label})=><li key={label}>{matched?'충족':'누락'} · {label}</li>)}</ul>
+        <p className="muted">표현을 기준으로 채점한 연습 점수예요. 문장의 의미도 모범답안과 비교하세요.</p>
+      </section>}
+      <p>{q.explanation}</p>
+      {matching && <details><summary>연결할 설명 다시 보기</summary>{matching.definitions.map((d,i)=><p key={i}>{letters[i]} {d}</p>)}</details>}
+      {source && <p><a href={source[1]} target="_blank" rel="noreferrer">{source[0]} ↗</a></p>}
+      <div className="actions"><Link className="button" to={'/lessons/chapter/'+chapter}>{chapter}장 상세 강의</Link>
+      <Link className="button" to="/textbook">교재 연습문제</Link></div>
+    </div>;
+  }
   if (q.final) return <div className="explanation">
     <span className="eyebrow">강의 기반 예상문제 · {q.final.chapter}장 슬라이드 {q.final.slides}</span>
     {answer !== undefined && <p className="final-answer">내 답 · {answerText(q,answer)}</p>}

@@ -57,7 +57,8 @@ import { Quiz, Results } from "./pages/Quiz";
 import { QuizStart, FocusPracticeStart } from "./pages/QuizStart";
 import { SidebarNav } from "./components/SidebarNav";
 import { Guide } from "./pages/Guide";
-import { Textbook, SourceGuide } from "./pages/Textbook";
+import { Textbook } from "./pages/BookExercises";
+import { MidtermTextbook, SourceGuide } from "./pages/Textbook";
 import { FinalHub } from './pages/Final';
 import { PastExams } from './pages/PastExams';
 import { pastQuestions } from './content/past';
@@ -231,6 +232,7 @@ function Shell() {
             <Route path="/" element={<Home />} />
             <Route path="/guide" element={<Guide />} />
             <Route path="/textbook" element={<Textbook />} />
+            <Route path="/textbook/midterm" element={<MidtermTextbook />} />
             <Route path="/sources" element={<SourceGuide />} />
             <Route path="/final/:chapter?" element={<FinalHub />} />
             <Route path="/past-exams/:paperId?" element={<PastExams key={location.pathname+location.search+session.userId}/>} />
@@ -303,7 +305,7 @@ function Home() {
           <div className="hero-kicker"><span className="live-dot" /> 정보 보안 개론 · 1~4장</div>
           <h1>어디에서 신뢰하고,<br /><em>무엇을 검증할까요?</em></h1>
           <p>개념을 이해하고 권한·로그·통신 흐름에서 근거를 찾으세요.<br />교재 연습문제 복습과 종합 사례 풀이를 연결합니다.</p>
-          <div className="actions"><Link className="button primary" to={`/lessons/${next}`}>이어서 학습<ArrowRight size={17} /></Link><Link className="button" to="/textbook">교재 연습문제 복습</Link></div>
+          <div className="actions"><Link className="button primary" to={`/lessons/${next}`}>이어서 학습<ArrowRight size={17} /></Link><Link className="button" to="/textbook">교재 연습문제</Link></div>
           <div className="hero-facts"><span>4장 · 장별 한 페이지</span><span>{cases.length}사례</span><span>{questions.length}고유 문항</span></div>
         </div>
         <div className="hero-visual security-visual">

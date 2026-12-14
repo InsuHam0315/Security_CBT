@@ -258,3 +258,20 @@
   .fn-keyword-table th:first-child { width: 34%; }
   .fn-keyword-table th, .fn-keyword-table td { padding: 8px; }
 }
+
+.book-sheet .fn-bar nav { flex-wrap:wrap; }
+.book-sheet .fn-bar nav button { flex:1 0 32px; }
+.book-sheet .fn-question { scroll-margin-top:295px; }
+.book-sheet .fn-question .answer-input p { font-size:.9rem; margin:8px 0; }
+.book-sheet .fn-question pre { max-width:100%; white-space:pre; overflow:auto; }
+.book-sheet .fn-question .question-top { gap:10px; }
+.book-sheet .fn-question .bookmark { flex-shrink:0; }
+.book-sheet .fn-question .choices legend:not(.sr-only) { margin-bottom:10px; font-size:.92rem; }
+@media (max-width:760px) {
+  .book-sheet .fn-bar nav { display:grid; grid-template-columns:repeat(9,minmax(0,1fr)); }
+  .book-sheet .fn-bar nav button { max-width:none; }
+  .book-sheet .fn-question { scroll-margin-top:258px; }
+  .book-sheet .fn-question .eyebrow { font-size:.75rem; letter-spacing:.02em; }
+  .book-sheet .fn-question .bookmark { padding:7px; }
+}
+@media(max-height:520px) { .book-sheet .fn-bar { position:static; } .book-sheet .fn-question {scroll-margin-top:85px;} }

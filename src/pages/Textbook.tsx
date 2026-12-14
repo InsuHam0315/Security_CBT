@@ -5,7 +5,7 @@ import { Heading } from "../components/UI";
 import { useStudy } from "../context";
 import { updateProfile } from "../storage";
 const links=["https://greencloud.tistory.com/99","https://aengdoo25.tistory.com/3","https://aengdoo25.tistory.com/2","https://aengdoo25.tistory.com/1"];
-export function Textbook(){
+export function MidtermTextbook(){
  const {profile,session,run}=useStudy();
  return <><Heading eyebrow="TEXTBOOK EXERCISES" title="교재 1~4장 연습문제 복습" description="특정 번호가 지정되지 않았으므로 네 장의 연습문제 전체를 복습 대상으로 둡니다."/>
  <section className="panel"><h2>정보 보안 개론 · 4판</h2><p>양대일 · 한빛아카데미 · ISBN 9791156645443</p><p><a href="https://www.hanbit.co.kr/books/B8742050283?code=B8742050283" target="_blank" rel="noreferrer">출판사 교재 안내 ↗</a></p><p>출판사는 공식 연습문제 해답을 제공하지 않는다고 안내합니다. 아래는 인터넷에서 확인한 제3자 게시물로, 책과의 일치와 답안 정확성을 대조해야 합니다. 이 사이트의 예상문제는 교재 원문이 아닙니다.</p></section>

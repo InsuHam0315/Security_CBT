@@ -3,8 +3,9 @@ import { useEffect, useRef, useState, type ChangeEvent, type CompositionEvent, t
 type TextField = HTMLInputElement | HTMLTextAreaElement;
 
 export function AnswerInput({
-  savedValue, kind, onSave,
+  savedValue, kind, onSave, ariaLabel,
 }: {
+  ariaLabel?: string;
   savedValue: string;
   kind: "short" | "numeric" | "essay";
   onSave: (value: string) => Promise<boolean>;
@@ -60,9 +61,9 @@ export function AnswerInput({
     onCompositionEnd: compositionEnd,
   };
   return kind === "essay" ? (
-    <textarea {...props} aria-label="서술 답안" rows={6} maxLength={10000} />
+    <textarea {...props} aria-label={ariaLabel??"서술 답안"} rows={6} maxLength={10000} />
   ) : (
-    <input {...props} aria-label={kind === "numeric" ? "숫자 답안" : "짧은 답안"}
+    <input {...props} aria-label={ariaLabel??(kind === "numeric" ? "숫자 답안" : "짧은 답안")}
       type="text" inputMode={kind === "numeric" ? "decimal" : "text"}
       maxLength={1000} placeholder={kind === "numeric" ? "숫자만 입력" : "답 입력"} />
   );

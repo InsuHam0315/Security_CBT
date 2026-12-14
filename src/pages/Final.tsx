@@ -1,4 +1,6 @@
-import {useState} from 'react';
+import {useEffect,useState} from 'react';
+import {BookmarkButton} from '../components/UI';
+import {BookInput,bookType,bookHint} from '../components/BookQuestion';
 import {Link,useNavigate,useParams} from 'react-router-dom';
 import {ArrowLeft, ArrowRight, BookOpen, ClipboardList, Shuffle, Timer, Check, Save} from 'lucide-react';
 import {useStudy} from '../context';
@@ -98,7 +100,7 @@ export function FinalHub(){
  </div>;
  return <div className="final-lab">
   <div className="fn-heading"><span className="eyebrow">FINAL EXAM · 컴퓨터보안</span>
-   <h1>기말고사 CBT</h1><p>객관식 4문항, 서술형 4문항, 계산형 2문항을 풉니다. 7번 수업 소감은 선택 사항이며 채점에서 제외합니다.</p></div>
+   <h1>기말고사 CBT</h1><Link to="/textbook">교재 연습문제 <ArrowRight size={16}/></Link><p>객관식 4문항, 서술형 4문항, 계산형 2문항을 풉니다. 7번 수업 소감은 선택 사항이며 채점에서 제외합니다.</p></div>
   {profile.draft&&<div className="notice">{profile.draft.title} 진행 중 · <Link to="/quiz">이어서 풀기 →</Link></div>}
   <fieldset className="panel fn-grading-options">
    <legend>채점 방식</legend>
@@ -136,7 +138,17 @@ export function FinalSheet({draft,now,finish}:{draft:ExamDraft;now:number;finish
  const {run}=useStudy();
  const [saved,setSaved]=useState('');
  const ids:(string|null)[]=[...draft.questionIds];
- ids.splice(6,0,null);
+ const book=draft.finalMemo===undefined;
+ if(!book) ids.splice(6,0,null);
+ useEffect(()=>{
+   if(!book || !draft.index) return;
+   const frame=requestAnimationFrame(()=>document.getElementById('fq-'+draft.index)?.scrollIntoView());
+   return ()=>cancelAnimationFrame(frame);
+ },[book,draft.id]);
+ const jump=(i:number)=>{
+   document.getElementById('fq-'+i)?.scrollIntoView();
+   if(book) void patch(d=>{d.index=i;});
+ };
  const answered=draft.questionIds.filter(id=>draft.answers[id]?.trim()).length;
  const practice=draft.mode==='practice';
  const seconds=draft.endsAt===null?null:Math.max(0,Math.ceil((draft.endsAt-now)/1000));
@@ -148,6 +160,7 @@ export function FinalSheet({draft,now,finish}:{draft:ExamDraft;now:number;finish
        d.finalMemo=text;
      }else if(d.answers[id]!==text){
        d.answers[id]=text;
+       if(book) d.index=d.questionIds.indexOf(id);
        d.checked=d.checked.filter(checkedId=>checkedId!==id);
        delete d.selfGrades[id];
      }
@@ -173,7 +186,7 @@ export function FinalSheet({draft,now,finish}:{draft:ExamDraft;now:number;finish
    if(window.confirm(`채점 대상 ${draft.questionIds.length}문항 중 미응답 ${draft.questionIds.length-answered}개입니다. 제출 후에는 답을 변경할 수 없습니다. 전체 채점할까요?`))void finish();
  }
  const actions=<div className="fn-actions"><button onClick={()=>void save()}><Save size={15}/>임시저장</button><button className="primary" onClick={submit}><Check size={15}/>전체 채점</button></div>;
- return <div className="final-lab fn-sheet">
+ return <div className={'final-lab fn-sheet'+(book?' book-sheet':'')}>
   <h1>{draft.title}</h1>
   <header className="fn-bar">
    <div>
@@ -182,8 +195,8 @@ export function FinalSheet({draft,now,finish}:{draft:ExamDraft;now:number;finish
     </strong>
     {actions}
    </div>
-   <nav aria-label="문항 이동">{ids.map((id,i)=><button key={i} aria-label={`${i+1}번 ${value(id).trim()?'응답':'미응답'}`} className={value(id).trim()?'done':''} onClick={()=>document.getElementById('fq-'+i)?.scrollIntoView()}>{i+1}</button>)}</nav>
-   <small role="status">{answered}/{draft.questionIds.length} 응답 · 7번 제외 · {saved?saved+' 저장 완료':'자동 저장'}</small>
+   <nav aria-label="문항 이동">{ids.map((id,i)=><button key={i} aria-label={`${i+1}번 ${value(id).trim()?'응답':'미응답'}`} className={value(id).trim()?'done':''} onClick={()=>jump(i)}>{i+1}</button>)}</nav>
+   <small role="status">{answered}/{draft.questionIds.length} 응답 · {!book&&'7번 제외 · '}{saved?saved+' 저장 완료':'자동 저장'}</small>
   </header>
   {ids.map((id,i)=>{
     const q=id?questionMap[id]:null;
@@ -194,14 +207,17 @@ export function FinalSheet({draft,now,finish}:{draft:ExamDraft;now:number;finish
     const result=keywords?keywords.earned===keywords.total:checked&&q?grade(q,answer,selfGrade):null;
     const partial=keywords&&keywords.earned>0&&keywords.earned<keywords.total;
     return <section className="panel fn-question" id={'fq-'+i} key={id??'memo'} aria-labelledby={'stem-'+i}>
-     <span className="eyebrow">{two(i+1)} / {ids.length} · {!q?'선택 · 점수 제외':q.kind==='choice'?'객관식':(q.final?.calculation||q.past?.material)?'계산형':'서술형'}</span>
+     {q?.book ? <div className="question-top">
+       <span className="eyebrow">{two(q.book.number)}번 · {bookType(q)} · {q.book.chapter}장 {q.book.page}쪽</span>
+       <BookmarkButton kind="question" targetId={q.id}/>
+     </div> : <span className="eyebrow">{two(i+1)} / {ids.length} · {!q?'선택 · 점수 제외':q.kind==='choice'?'객관식':(q.final?.calculation||q.past?.material)?'계산형':'서술형'}</span>}
      <h2 id={'stem-'+i}>{q?.stem??'수업이나 교수님에게 하고 싶은 말'}</h2>
      {q?<PastMaterial q={q}/>:<p>연습용 소감입니다. 내 기록에만 저장되며 교수님께 전송되지 않습니다.</p>}
-     {q?.kind==='choice'?<fieldset className="choices"><legend className="sr-only">{i+1}번 보기</legend>
+     {q?.book?.multiple || q?.book?.matching ? <BookInput book={q.book} answer={answer} save={v=>write(id,v)}/> : q?.kind==='choice'?<fieldset className="choices"><legend className="sr-only">{i+1}번 보기</legend>
        {draft.choiceOrders[q.id].map((key,j)=><label className={'choice '+(value(id)===key?'selected':'')} key={key}>
         <input type="radio" name={'option-'+i} checked={value(id)===key} onChange={()=>void write(id,key)}/><span className="choice-number">{j+1}</span>
         <span>{q.choices!.find(c=>c.id===key)!.text}</span></label>)}
-     </fieldset>:<div className="answer-input"><AnswerInput kind="essay" savedValue={answer} onSave={v=>write(id,v)}/></div>}
+     </fieldset>:<div className="answer-input">{q?.book && <p className="muted">{bookHint(q)}</p>}<AnswerInput ariaLabel={q?.book ? q.book.number+'번 답안':undefined} kind={q?.kind==='short'?'short':'essay'} savedValue={answer} onSave={v=>write(id,v)}/></div>}
      {practice&&q&&<div className="fn-question-review">
       {!checked&&<button type="button" disabled={!answer.trim()} onClick={()=>void check(q.id)}><Check size={16}/>답안 확인</button>}
       {checked&&<>

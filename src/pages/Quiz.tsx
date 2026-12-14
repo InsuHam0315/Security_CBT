@@ -28,6 +28,7 @@ import { AnswerInput } from "../components/AnswerInput";
 import { FinalSheet } from './Final';
 import { exampleRefs } from '../content/final';
 import { Explanation } from "../components/QuestionExplanation";
+import { BookInput, bookType, bookHint } from '../components/BookQuestion';
 import { PastMaterial, PastProvenance } from '../components/PastQuestion';
 export function Quiz() {
   const { profile, session, run } = useStudy(),
@@ -67,7 +68,7 @@ export function Quiz() {
         </Link>
       </div>
     );
-  if (draft.finalMemo !== undefined) return <FinalSheet key={draft.id} draft={draft} now={now} finish={finish}/>;
+  if (draft.finalMemo !== undefined || (draft.questionIds.length<=18 && draft.questionIds.every(id=>questionMap[id].book))) return <FinalSheet key={draft.id} draft={draft} now={now} finish={finish}/>;
   const q = questionMap[draft.questionIds[draft.index]],
     data = caseMap[q.caseId],
     answer = draft.answers[q.id] ?? "",
@@ -132,7 +133,7 @@ export function Quiz() {
             : "전체 제출 후 오답·기록 저장"}
         </span>
       </div>
-      {!q.past && !q.final && <div className="mobile-quiz-tabs">
+      {!q.past && !q.final && !q.book && <div className="mobile-quiz-tabs">
         <button
           aria-pressed={mobileView === "question"}
           onClick={() => setMobileView("question")}
@@ -146,15 +147,15 @@ export function Quiz() {
           공통 자료
         </button>
       </div>}
-      <div className={`quiz-layout ${q.past || q.final ? 'past-quiz-layout' : ''}`}>
-        {!q.past && !q.final && <div
+      <div className={`quiz-layout ${q.past || q.final || q.book ? 'past-quiz-layout' : ''}`}>
+        {!q.past && !q.final && !q.book && <div
           className={`quiz-material ${mobileView === "data" ? "show-mobile" : ""}`}
         >
           <Materials key={data.id} data={data} />
           <Sources refs={data.sources} />
         </div>}
         <div
-          className={`quiz-question ${q.past || q.final || mobileView === "question" ? "show-mobile" : ""}`}
+          className={`quiz-question ${q.past || q.final || q.book || mobileView === "question" ? "show-mobile" : ""}`}
         >
           <section className="panel question-panel">
             <div className="question-top">
@@ -164,15 +165,15 @@ export function Quiz() {
               <BookmarkButton targetId={q.id} kind="question" />
             </div>
             <div className="tags">
-              {!exampleRefs[q.id] && <span className="tag">{q.id}</span>}
+              {q.book ? <><span className="tag">{q.book.chapter}장 · {q.book.page}쪽 · {q.book.number}번</span><span className="tag">{bookType(q)}</span></> : <>{!exampleRefs[q.id] && <span className="tag">{q.id}</span>}
               <span className="tag">{q.difficulty}</span>
               <span className="tag">{kindLabel[q.kind]}</span>
-              <span className="tag">{q.skill}</span>
+              <span className="tag">{q.skill}</span></>}
             </div>
             <h2>{q.stem}</h2>
             <PastProvenance q={q} />
             <PastMaterial q={q} />
-            {q.kind === "choice" ? (
+            {q.book?.multiple || q.book?.matching ? <BookInput key={q.id} book={q.book} answer={answer} save={setAnswer} /> : q.kind === "choice" ? (
               <fieldset className="choices">
                 <legend className="sr-only">정답 선택</legend>
                 {order.map((id, i) => {
@@ -197,12 +198,12 @@ export function Quiz() {
               </fieldset>
             ) : (
               <label className="answer-input">
-                {q.kind === "numeric"
+                {q.book ? bookHint(q) : q.kind === "numeric"
                   ? `${q.numeric!.unit} · ${q.numeric!.rounding} · 허용 오차 ±${q.numeric!.tolerance}`
                   : q.kind === "essay"
                     ? q.past?.keywords
                       ? "질문이 요구하는 핵심 개념과 계산 근거를 적어 보세요. 충족한 항목만큼 부분 점수를 받습니다."
-                      : q.past || q.final ? "질문의 모든 항목과 계산 근거를 적어 보세요. 제출 후 채점 요소로 자기 평가합니다." : "근거와 해석 한계를 2~4문장으로 적어 보세요."
+                      : q.past || q.final || q.book ? "질문의 모든 항목과 계산 근거를 적어 보세요. 제출 후 채점 요소로 자기 평가합니다." : "근거와 해석 한계를 2~4문장으로 적어 보세요."
                     : "지정된 용어로 짧게 입력하세요."}
                 <AnswerInput key={`${draft.userId}:${draft.id}:${q.id}`}
                   kind={q.kind} savedValue={answer} onSave={setAnswer} />
@@ -390,7 +391,7 @@ export function Results() {
         <Link className="button" to="/records">
           내 기록
         </Link>
-        <Link className="button primary" to={a.finalMemo!==undefined||a.questionIds.some(id=>questionMap[id].final)?'/final':a.questionIds.some(id=>questionMap[id].past)?'/past-exams':'/cbt'}>
+        <Link className="button primary" to={a.questionIds.every(id=>questionMap[id].book)?"/textbook":a.finalMemo!==undefined||a.questionIds.some(id=>questionMap[id].final)?'/final':a.questionIds.some(id=>questionMap[id].past)?'/past-exams':'/cbt'}>
           문제집 선택
         </Link>
         {round && <Link className="button" to={`${a.mode === "exam" ? "/mock" : "/cbt"}/${round.id}`}>같은 회차 다시 풀기</Link>}
@@ -419,12 +420,12 @@ export function Results() {
                 className={`tag ${g ? "correct" : g === false && !partial ? "incorrect" : ""}`}
               >
                 {partial ? "부분 점수" : g === null ? "자기 평가 대기" : g ? "✓ 정답" : "× 오답"} ·{" "}
-                {a.finalMemo!==undefined ? (a.questionIds.indexOf(qid)+(a.questionIds.indexOf(qid)>=6?2:1))+'번' : qid}
+                {q.book ? q.book.chapter+'장 '+q.book.number+'번' : a.finalMemo!==undefined ? (a.questionIds.indexOf(qid)+(a.questionIds.indexOf(qid)>=6?2:1))+'번' : qid}
               </span>
               <BookmarkButton targetId={qid} kind="question" />
             </div>
             <h2>{q.stem}</h2>
-            {q.past || q.final ? <PastMaterial q={q}/> : <details>
+            {q.past || q.final || q.book ? <PastMaterial q={q}/> : <details>
               <summary>공통 자료 다시 보기 · {caseMap[q.caseId].title}</summary>
               <Materials data={caseMap[q.caseId]} />
             </details>}

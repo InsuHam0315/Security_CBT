@@ -2604,7 +2604,7 @@ details summary:hover {
 @media (max-width: 760px) {
   .sidebar { width: min(310px, 88vw); padding-top: 18px; }
   .main-wrap { margin-left: 0; width: 100%; }
-  .sidebar-backdrop { display: block; position: fixed; inset: 0; z-index: 29; border: 0; border-radius: 0; background: rgba(3,8,20,.65); }
+  .sidebar-backdrop { display: block; position: fixed; inset: 0 0 0 min(310px, 88vw); padding: 0; min-width: 0; z-index: 29; border: 0; border-radius: 0; background: rgba(3,8,20,.65); }
   .round-card { padding: 23px; }
   .progress-row { grid-template-columns: 45px minmax(0,1fr); gap: 8px; }
   .progress-row > .tag:last-child { grid-column: 2; justify-self: start; }
@@ -2727,3 +2727,22 @@ main>.panel { margin-bottom:24px; }
 .past-review h2 { font-size:23px; }
 .past-review p { overflow-wrap:anywhere; }
 @media(max-width:760px) { .past-quiz-layout { display:block; } .past-material { padding:12px; } }
+
+.fn-grading-options .book-time { align-items:center; grid-column:1/-1; }
+.book-time input { width:6em; }
+.book-intro { word-break:keep-all; }
+.book-grid { display:grid; gap:20px; grid-template-columns:repeat(auto-fit,minmax(min(100%,365px),1fr)); margin:24px 0; }
+.book-unit { min-width:0; }
+.book-unit h2 { margin:14px 0; word-break:keep-all; }
+.book-unit .actions { margin:20px 0; }
+.book-unit details { padding-top:14px; border-top:1px solid var(--line); }
+.book-unit summary { color:var(--accent); cursor:pointer; }
+.book-numbers { display:grid; grid-template-columns:repeat(auto-fit,minmax(44px,1fr)); gap:6px; margin:14px 0; }
+.book-numbers button { padding:6px; }
+.book-passage,.book-condition { border-left:3px solid var(--accent); background:var(--accent-dim); padding:16px 18px; margin:16px 0; }
+.book-passage,.book-condition,.book-explanation p { white-space:pre-line; overflow-wrap:anywhere; line-height:1.8; }
+.book-passage div+div { margin-top:10px; }
+.book-match label { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:8px 0; border-bottom:1px solid var(--line); }
+.book-match select { width:6em; }
+.book-condition { font-size:.94rem; }
+.book-explanation a { overflow-wrap:anywhere; }

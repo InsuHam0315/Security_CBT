@@ -330,7 +330,7 @@ export async function evaluateEssay(
       !a ||
       !a.questionIds.includes(qid) ||
       questionMap[qid]?.kind !== "essay" ||
-      (a.keywordGrading && questionMap[qid].past?.keywords?.length)
+      (a.keywordGrading && (questionMap[qid].past?.keywords?.length || questionMap[qid].book?.keywords?.length))
     )
       return;
     const previous = a.grades[qid];
