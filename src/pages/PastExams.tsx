@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { ArrowRight, BookOpen } from 'lucide-react';
 import { allTopics, questionMap } from '../content';
-import { pastAudit, pastPapers, pastQuestions, pastReviews, pastSourceMap, pastSources } from '../content/past';
+import { pastAudit, pastPapers, pastQuestions, pastReviews, pastSourceMap, pastSources, screenshotPaperSources } from '../content/past';
 import { newDraft } from '../engine';
 import { updateProfile } from '../storage';
 import { useStudy } from '../context';
@@ -14,6 +14,7 @@ export function PastExams() {
   const [search,setSearch]=useState(''),[topic,setTopic]=useState(''),[origin,setOrigin]=useState('');
   const [mode,setMode]=useState<'practice'|'exam'>('practice'),[minutes,setMinutes]=useState(60),[mix,setMix]=useState(false),[starting,setStarting]=useState(false);
   const view=params.get('view')??'', paper=pastPapers.find(p=>p.id===paperId);
+  const screenshotSource=paperId ? screenshotPaperSources[paperId] : undefined;
   if(paperId&&!paper) return <section className="empty panel"><h1>문제집을 찾을 수 없습니다.</h1><Link to="/past-exams">족보 문제집</Link></section>;
   const visible=(paper?paper.questionIds.map(id=>questionMap[id]):pastQuestions).filter(q=>(!topic||q.topic===topic)&&(!origin||q.past?.status===origin)&&`${q.id} ${q.stem}`.toLowerCase().includes(search.toLowerCase()));
   async function start() {
@@ -31,7 +32,8 @@ export function PastExams() {
   </div>;
   const setup=<section className="panel past-setup">
     <h2>{visible.length}문항 {paper?'풀기':'선택 범위 풀기'}</h2>
-    <p>객관식·단답은 자동 채점합니다. 서술·계산 과정 문제는 검토한 모범답안과 채점 요소로 자기 평가합니다. 확인이 필요한 원문은 점수에 포함하지 않습니다.</p>
+    <p>객관식·단답은 자동 채점합니다. 사진 복원의 서술·계산형은 핵심어를 모두 충족하면 만점, 일부만 충족하면 부분 점수입니다. 채점 후 모범답안을 볼 수 있습니다.</p>
+    {(!screenshotSource || visible.some(q=>q.kind==='essay'&&!q.past?.keywords))&&<p>그 외 서술형은 모범답안과 채점 요소를 보고 자기 평가합니다.</p>}
     <div className="checks"><label>풀이 방식<select aria-label="풀이 방식" value={mode} onChange={e=>setMode(e.target.value as 'practice'|'exam')}><option value="practice">연습 · 문항별 해설 확인</option><option value="exam">시험 · 제출 후 해설 확인</option></select></label>
       {mode==='exam'&&<label>시험 시간 (분)<input aria-label="족보 시험 시간 (분)" type="number" min={1} max={240} value={minutes} onChange={e=>setMinutes(Number(e.target.value))}/></label>}
       <label className="checkbox-label"><input type="checkbox" checked={mix} onChange={e=>setMix(e.target.checked)}/>선지 순서 섞기</label>
@@ -50,7 +52,21 @@ export function PastExams() {
       <section className="panel"><h2>출처 묶음</h2>{pastSources.map(s=><div key={s.id}><h3>{s.title} · {s.files}개 파일</h3><p>{s.description}</p></div>)}</section>
     </>:!paper&&view!=='all'?<div className="round-grid">{pastPapers.map(p=><article className="panel round-card" key={p.id}><span className="tag">{p.category}</span><h2><Link to={`/past-exams/${p.id}`}>{p.title}</Link></h2><p>{p.description}</p><p>{p.questionIds.length}문항 · 다른 세트와 중복 가능</p><Link className="button primary" to={`/past-exams/${p.id}`}><BookOpen size={16}/>문제집 열기</Link></article>)}</div>:<>
       {filters}{setup}
-      <section className="panel"><h2>이번 범위의 문제 {visible.length}개</h2><p className="muted">아래에는 제목만 표시합니다. 정답과 수정 해설은 풀이 화면에서 답안을 확인하거나 제출한 뒤 공개됩니다.</p><ol className="past-question-list">{visible.map(q=><li key={q.id}><span className="tag">{q.past?.status} · {kindLabel[q.kind]}</span><p>{q.stem}</p><Link to={`/practice?question=${q.id}`}>이 문제만 풀기 →</Link></li>)}</ol>{!visible.length&&<p className="empty">검색 조건에 맞는 문제가 없습니다.</p>}</section>
+      <section className="panel">
+        <h2>이번 범위의 문제 {visible.length}개</h2>
+        <p className="muted">{screenshotSource && '사진의 문제 번호로 표시합니다. '}정답과 해설은 답안 확인 또는 제출 후 공개됩니다.</p>
+        <ol className="past-question-list">
+          {visible.map(q=>{
+            const locator=q.past?.occurrences.find(o=>o.sourceId===screenshotSource)?.locator;
+            return <li key={q.id} value={locator ? Number.parseInt(locator,10) : undefined}>
+              <span className="tag">{q.past?.status} · {kindLabel[q.kind]}</span>
+              <p>{q.stem}</p>
+              <Link to={`/practice?question=${q.id}`}>이 문제만 풀기 →</Link>
+            </li>;
+          })}
+        </ol>
+        {!visible.length&&<p className="empty">검색 조건에 맞는 문제가 없습니다.</p>}
+      </section>
     </>}
   </>;
 }

@@ -7,7 +7,7 @@ import {notes,type Chapter} from '../content/finalNotes';
 import {finalKeywords} from '../content/finalKeywords';
 import {exampleIds,finalQuestions} from '../content/final';
 import {drawFinal} from '../finalDraw';
-import {grade,newDraft} from '../engine';
+import {checkKeywords,grade,newDraft} from '../engine';
 import {patchDraft,updateProfile} from '../storage';
 import {AnswerInput} from '../components/AnswerInput';
 import {PastMaterial} from '../components/PastQuestion';
@@ -101,11 +101,11 @@ export function FinalHub(){
     <button className="primary" disabled={!pool.length||starting} onClick={()=>void start(false)}>{pool.length?'랜덤 모의고사 시작':'한 장 이상 선택하세요'} <ArrowRight size={17}/></button>
    </section>
    <section className="panel"><span className="eyebrow"><ClipboardList size={16}/> 2024 기말 · 예시 재구성</span>
-   <h2>교수님 예시 풀기</h2><p>제공된 화면 5장의 문항과 보기 순서를 유지했습니다. 뜻이 모호한 표현은 다듬고 계산에 필요한 표를 옮겼습니다.</p>
+   <h2>교수님 예시 풀기</h2><p>제공된 화면 5장의 문항과 보기 순서를 반영했습니다. 서술·계산형의 핵심어로 부분 점수를 매기고 채점 후 모범답안을 보여 드립니다.</p>
    <ul><li>플레이페어 암호화와 DES S-Box</li><li>RSA·전자서명·공개키의 역할</li><li>악성 코드와 SSO·VPN</li></ul>
    <button onClick={()=>void start(true)} disabled={starting}>교수님 예시 시작 <ArrowRight size={17}/></button></section>
   </div>
-  <p className="muted">답안은 이 브라우저에 자동 저장됩니다. 객관식은 자동 채점하고 서술·계산형은 모범답안과 채점 기준으로 직접 평가합니다. 시간 제한이 있는 응시는 만료 시 자동으로 제출됩니다.</p>
+  <p className="muted">답안은 이 브라우저에 자동 저장됩니다. 랜덤 모의고사의 서술·계산형은 모범답안과 채점 기준으로 직접 평가합니다. 시간 제한이 있는 응시는 만료 시 자동으로 제출됩니다.</p>
   <h2 className="fn-title"><BookOpen size={22}/> 5~10장 강의 필기노트</h2>
   <nav className="fn-cards" aria-label="기말 필기노트">{notes.map(n=><Link key={n.chapter} to={`/final/${n.chapter}`}>
    <strong>{two(n.chapter)}</strong><div><b>{n.title}</b><small>{n.sections[0][1]} 외 {n.sections.length-1}개 주제</small></div><ArrowRight size={17}/></Link>)}</nav>
@@ -170,10 +170,12 @@ export function FinalSheet({draft,now,finish}:{draft:ExamDraft;now:number;finish
     const answer=value(id);
     const checked=practice&&!!q&&draft.checked.includes(q.id);
     const selfGrade=q?draft.selfGrades[q.id]:undefined;
-    const result=checked&&q?grade(q,answer,selfGrade):null;
+    const keywords=checked&&q?checkKeywords(q,answer):null;
+    const result=keywords?keywords.earned===keywords.total:checked&&q?grade(q,answer,selfGrade):null;
+    const partial=keywords&&keywords.earned>0&&keywords.earned<keywords.total;
     return <section className="panel fn-question" id={'fq-'+i} key={id??'memo'} aria-labelledby={'stem-'+i}>
      <span className="eyebrow">{two(i+1)} / {ids.length} · {!q?'선택 · 점수 제외':q.kind==='choice'?'객관식':(q.final?.calculation||q.past?.material)?'계산형':'서술형'}</span>
-     <h2 id={'stem-'+i}>{id==='PQ-encrypted-virus'?'암호형 바이러스의 특징을 바탕으로 백신이 이를 분석하고 치료하는 방법을 간단히 설명하시오.':q?.stem??'수업이나 교수님에게 하고 싶은 말'}</h2>
+     <h2 id={'stem-'+i}>{q?.stem??'수업이나 교수님에게 하고 싶은 말'}</h2>
      {q?<PastMaterial q={q}/>:<p>연습용 소감입니다. 내 기록에만 저장되며 교수님께 전송되지 않습니다.</p>}
      {q?.kind==='choice'?<fieldset className="choices"><legend className="sr-only">{i+1}번 보기</legend>
        {draft.choiceOrders[q.id].map((key,j)=><label className={'choice '+(value(id)===key?'selected':'')} key={key}>
@@ -183,11 +185,11 @@ export function FinalSheet({draft,now,finish}:{draft:ExamDraft;now:number;finish
      {practice&&q&&<div className="fn-question-review">
       {!checked&&<button type="button" disabled={!answer.trim()} onClick={()=>void check(q.id)}><Check size={16}/>답안 확인</button>}
       {checked&&<>
-       <p role="status" className={`grade-status ${result===true?'correct':result===false?'incorrect':''}`}>
-        {result===null?'모범답안을 보고 직접 평가하세요.':result?'✓ 정답':'× 오답'}
+       <p role="status" className={`grade-status ${result===true?'correct':result===false&&!partial?'incorrect':''}`}>
+        {partial?'부분 점수':result===null?'모범답안을 보고 직접 평가하세요.':result?'✓ 정답':'× 오답'}
        </p>
        <Explanation q={q} answer={answer}/>
-       {q.kind==='essay'&&<div className="actions">
+       {q.kind==='essay'&&!keywords&&<div className="actions">
         <button type="button" aria-pressed={selfGrade===true} onClick={()=>void markEssay(q.id,true)}>채점 요소를 충족했어요</button>
         <button type="button" aria-pressed={selfGrade===false} onClick={()=>void markEssay(q.id,false)}>다시 복습할게요</button>
        </div>}

@@ -100,6 +100,38 @@ export function grade(
 }
 export const normalize = (s: string) =>
   s.normalize("NFKC").trim().toLocaleLowerCase().replace(/\s+/g, " ");
+export function checkKeywords(q: Question, answer = "") {
+  const criteria = q.past?.keywords;
+  if (!criteria?.length) return null;
+  const input = answer.replaceAll("₂", "(2)").normalize("NFKC").toLowerCase().replace(/[^\S\n]+/g, " ");
+  const checks = criteria.map(({ label, accepts }) => ({
+    label,
+    matched: accepts.test(input),
+  }));
+  const earned = checks.filter(({ matched }) => matched).length;
+  return { earned, total: checks.length, checks };
+}
+
+export function attemptGrades(
+  a: Pick<Attempt, "questionIds" | "answers" | "selfGrades" | "keywordGrading">,
+) {
+  const grades: Attempt["grades"] = {};
+  let correct = 0, pending = 0, points = 0;
+  for (const id of a.questionIds) {
+    const q = questionMap[id];
+    const keywords = a.keywordGrading ? checkKeywords(q, a.answers[id]) : null;
+    const result = keywords
+      ? keywords.earned === keywords.total
+      : grade(q, a.answers[id], a.selfGrades[id]);
+    grades[id] = result;
+    if (result === true) correct++;
+    if (result === null) pending++;
+    points += keywords ? keywords.earned / keywords.total : Number(result === true);
+  }
+  const total = a.questionIds.length;
+  return { grades, correct, pending, total, score: pending ? null : Math.round((points / total) * 100) };
+}
+
 export function shuffle<T>(
   items: T[],
   random = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296,
@@ -194,29 +226,17 @@ export function newDraft(
   };
 }
 export function scoreDraft(d: ExamDraft, expired = false): Attempt {
-  const grades = Object.fromEntries(
-    d.questionIds.map((id) => [
-      id,
-      grade(questionMap[id], d.answers[id], d.selfGrades[id]),
-    ]),
-  );
-  const correct = Object.values(grades).filter((v) => v === true).length,
-    pending = Object.values(grades).filter((v) => v === null).length;
-  const total = d.questionIds.length;
+  const keywordGrading = d.questionIds.some((id) => questionMap[id].past?.keywords?.length);
   const now = new Date().toISOString();
-  return {
+  const attempt = {
     id: d.id,
     userId: d.userId,
     title: d.title,
     mode: d.mode,
     questionIds: d.questionIds,
     ...(d.finalMemo !== undefined ? {finalMemo:d.finalMemo} : {}),
+    ...(keywordGrading ? {keywordGrading:true as const} : {}),
     answers: d.answers,
-    grades,
-    correct,
-    pending,
-    total,
-    score: pending ? null : Math.round((correct / total) * 100),
     createdAt: d.createdAt,
     updatedAt: now,
     durationSeconds: Math.max(
@@ -226,6 +246,7 @@ export function scoreDraft(d: ExamDraft, expired = false): Attempt {
     selfGrades: d.selfGrades,
     expired,
   };
+  return {...attempt, ...attemptGrades(attempt)};
 }
 export function topicStats(
   attempts: Attempt[],

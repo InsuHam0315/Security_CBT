@@ -26,9 +26,11 @@ try {
   await page.getByRole('textbox',{name:'서술 답안',exact:true}).fill('A01 접근 통제 실패 등 2025판 목록을 썼다.');
   await page.getByRole('button',{name:'답안 확인',exact:true}).click();await page.locator('.explanation').waitFor();
   assert((await page.locator('.explanation').innerText()).includes('보안 로깅 및 경보 실패'));
-  await page.getByRole('button',{name:'채점 요소를 충족했어요',exact:true}).click();
+  await page.getByRole('heading',{name:'핵심어 채점 · 1 / 10점',exact:true}).waitFor();
+  assert.equal(await page.getByRole('button',{name:'채점 요소를 충족했어요',exact:true}).count(),0);
   await page.getByRole('button',{name:/^전체 제출 ·/}).click();await page.locator('.result-summary').waitFor();
-  assert((await page.locator('.result-summary').innerText()).includes('100점'));
+  await page.getByRole('heading',{name:'핵심어 채점 · 1 / 10점',exact:true}).waitFor();
+  assert((await page.locator('.result-summary').innerText()).includes('10점'));
   // Real Korean composition on the new bank, then reload, grade, submit and back up.
   await goto('/practice?question=PQ-worm');await page.getByRole('button',{name:'복습 시작',exact:true}).click();
   const input=page.getByRole('textbox',{name:'짧은 답안',exact:true});await input.waitFor();await input.focus();
@@ -44,27 +46,40 @@ try {
   await page.waitForFunction(()=>document.querySelector('input[value="1"]')?.checked);
   await page.getByRole('button',{name:/^전체 제출 ·/}).click();await page.locator('.result-summary').waitFor();
   await goto('/wrong');assert((await page.getByRole('main').innerText()).includes('PQ-vpn'));
-  await page.getByText('사례 자료와 해설 펼치기',{exact:true}).click();await page.locator('.explanation').waitFor();assert((await page.locator('.explanation').innerText()).includes('VPN'));
+  const vpnNote=page.locator('.wrong-card').filter({has:page.getByText('PQ-vpn',{exact:true})});
+  await vpnNote.getByText('사례 자료와 해설 펼치기',{exact:true}).click();await vpnNote.locator('.explanation').waitFor();
+  assert((await vpnNote.locator('.explanation').innerText()).includes('VPN'));
   // Timed exam hides explanations until submission, and scrollable cipher tables fit.
-  await goto('/past-exams/2024-final');await page.getByLabel('풀이 방식',{exact:true}).selectOption('exam');
+  await goto('/past-exams/2024-final');
+  assert.deepEqual(await page.locator('.past-question-list li').evaluateAll(items=>items.map(item=>item.value)),[1,2,3,4,5,6,8,9,10,11]);
+  await page.getByLabel('풀이 방식',{exact:true}).selectOption('exam');
   await page.getByRole('button',{name:/족보 시작$|족보 풀이 시작/}).click();await page.locator('.question-panel h2').waitFor();
   assert.equal(await page.locator('.explanation').count(),0);assert.equal(await page.getByRole('button',{name:'답안 확인',exact:true}).count(),0);
   assert.equal(await page.locator('.past-material table tbody tr').count(),5);await overflow();
   await page.getByRole('button',{name:/^7번 /}).click();await page.locator('.past-material h3').filter({hasText:'DES'}).waitFor();await overflow();
   assert.equal(await page.locator('.past-material table thead th').count(),17);
+  await page.getByRole('textbox',{name:'서술 답안',exact:true}).fill('6비트 입력 111000, 행은 2, 열은 12, 출력 0011');
+  await page.getByRole('textbox',{name:'서술 답안',exact:true}).blur();
+  await saved();
   await page.evaluate(()=>window.scrollTo(0,0));
   await page.screenshot({path:`test-results/past-cipher-${width}.png`,fullPage:true});
   await goto('/account?view=backup');const download=page.waitForEvent('download');await page.getByRole('button',{name:'내 기록 내보내기',exact:true}).click();
   const file=await (await download).path(),backup=JSON.parse(await readFile(file,'utf8'));
+  assert.equal(backup.profile.attempts.find(a=>a.questionIds.includes('PQ-owasp2025')).score,10);
   assert.equal(backup.profile.attempts.find(a=>a.questionIds.includes('PQ-worm')).answers['PQ-worm'],'웜');
   assert(backup.profile.wrongNotes.some(w=>w.questionId==='PQ-vpn'));
   assert(backup.profile.bookmarks.some(b=>b.targetId==='PQ-worm'));
   assert.deepEqual(backup.profile.draft.questionIds,bank.papers.find(p=>p.id==='2024-final').questionIds);
+  assert.match(backup.profile.draft.answers['PQ-des-sbox'],/0011/);
   await page.locator('input[type=file]').setInputFiles({name:'past-backup.json',mimeType:'application/json',buffer:Buffer.from(JSON.stringify(backup))});
   await page.getByRole('button',{name:'현재 사용자에 합치기',exact:true}).waitFor();
   await page.getByRole('button',{name:'현재 사용자에 합치기',exact:true}).click();await saved();assert.equal(await page.getByRole('alert').count(),0);
   await goto('/past-exams');await page.screenshot({path:`test-results/past-catalogue-${width}.png`,fullPage:true});
   if(width===1440){
+   await goto('/quiz');
+   await page.getByRole('button',{name:/^전체 제출 ·/}).click();
+   await page.getByRole('heading',{name:'핵심어 채점 · 4 / 4점',exact:true}).waitFor();
+   assert((await page.locator('.result-summary').innerText()).includes('10점'));
    await goto('/past-exams?view=all');await page.getByRole('button',{name:/족보 시작$|족보 풀이 시작/}).click();
    for(let i=0;i<bank.questions.length;i++){
     if(i)await page.getByRole('button',{name:new RegExp(`^${i+1}번 `)}).click();

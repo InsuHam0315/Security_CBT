@@ -10,7 +10,7 @@ import type {
   TopicId,
   WrongNote,
 } from "./types";
-import { grade, scoreDraft } from "./engine";
+import { attemptGrades, scoreDraft } from "./engine";
 import { classroomUnits, classroomUnitMap, questionMap } from "./content";
 
 export const DB_NAME = "computer-security-cbt:v1";
@@ -329,15 +329,13 @@ export async function evaluateEssay(
     if (
       !a ||
       !a.questionIds.includes(qid) ||
-      questionMap[qid]?.kind !== "essay"
+      questionMap[qid]?.kind !== "essay" ||
+      (a.keywordGrading && questionMap[qid].past?.keywords?.length)
     )
       return;
     const previous = a.grades[qid];
     a.selfGrades[qid] = correct;
-    a.grades[qid] = grade(questionMap[qid], a.answers[qid], correct);
-    a.correct = Object.values(a.grades).filter((g) => g === true).length;
-    a.pending = Object.values(a.grades).filter((g) => g === null).length;
-    a.score = a.pending ? null : Math.round((a.correct / a.total) * 100);
+    Object.assign(a, attemptGrades(a));
     a.updatedAt = new Date().toISOString();
     if (previous === null) applyWrong(p, { ...a, questionIds: [qid] });
     else {
@@ -443,6 +441,7 @@ const attemptSchema = z
     finalMemo: z.string().max(10000).optional(),
     answers: strings,
     grades: z.record(z.string(), z.boolean().nullable()),
+    keywordGrading: z.literal(true).optional(),
     correct: z.number().int().min(0),
     total: z.number().int().min(0),
     pending: z.number().int().min(0),
@@ -547,16 +546,7 @@ export function validateBackup(json: string): Profile {
       || !validAnswers(a.answers) || Object.keys(a.selfGrades).some(id=>questionMap[id]?.kind!=="essay")
     )
       throw new Error("백업의 응시 참조가 잘못됐습니다.");
-    a.grades = Object.fromEntries(
-      a.questionIds.map((id) => [
-        id,
-        grade(questionMap[id], a.answers[id], a.selfGrades[id]),
-      ]),
-    );
-    a.correct = Object.values(a.grades).filter((g) => g === true).length;
-    a.pending = Object.values(a.grades).filter((g) => g === null).length;
-    a.total = a.questionIds.length;
-    a.score = a.pending ? null : Math.round((a.correct / a.total) * 100);
+    Object.assign(a, attemptGrades(a));
   }
   if (
     p.progress.some((x) => !classroomUnitMap[x.lessonId]) ||

@@ -5,7 +5,7 @@ export function PastProvenance({q, explanation=false}:{q:Question; explanation?:
   if (!q.past) return null;
   return <div className="past-provenance">
     <span className="tag">{q.past.status}</span>
-    <p>{q.past.occurrences.map(o=>`${pastSourceMap[o.sourceId].title} · ${o.locator}번`).join(' / ')}</p>
+    <p>{q.past.occurrences.map(o=>`${pastSourceMap[o.sourceId].title} · ${/^\d+$/.test(o.locator) ? o.locator + '번' : o.locator}`).join(' / ')}</p>
     {explanation && <>
       {q.past.correction && <p className="past-correction"><b>검토·수정:</b> {q.past.correction}</p>}
       {!!q.past.references.length && <ul className="past-references">{q.past.references.map(r=><li key={r.url}><a href={r.url} target="_blank" rel="noreferrer">{r.title} ↗</a></li>)}</ul>}

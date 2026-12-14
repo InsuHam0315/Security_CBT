@@ -2,7 +2,7 @@ import 'fake-indexeddb/auto';
 import { describe, expect, it } from 'vitest';
 import { allQuestions, allCases, questionMap, questions, blueprints } from '../src/content';
 import { pastQuestions, pastPapers, pastReviews, pastSources, pastAudit } from '../src/content/past';
-import { grade, newDraft, roundQuestions, selectQuestions } from '../src/engine';
+import { checkKeywords, grade, newDraft, roundQuestions, selectQuestions } from '../src/engine';
 import { emptyProfile, updateProfile, submitDraft, evaluateEssay, getProfile, exportBackup, validateBackup, importBackup } from '../src/storage';
 
 describe('검토한 족보와 기존 학습 데이터',()=>{
@@ -58,7 +58,7 @@ describe('원 자료에서 오답·조건 누락이 있었던 계산 검산',()=
       const [r1,c1]=pos(pair[0]),[r2,c2]=pos(pair[1]);
       return r1===r2?grid[r1][(c1+1)%5]+grid[r2][(c2+1)%5]:c1===c2?grid[(r1+1)%5][c1]+grid[(r2+1)%5][c2]:grid[r1][c2]+grid[r2][c1];
     }).join(' ');
-    expect(output).toBe('OG ON OF EV VL RB SI IS NV IN TS AD CV');expect(q.modelAnswer).toBe(output);
+    expect(output).toBe('OG ON OF EV VL RB SI IS NV IN TS AD CV');expect(q.modelAnswer).toContain(output);
   });
   it('DES의 6비트 추출·행·열과 DH 양쪽 공유값이 일치한다',()=>{
     const input='101111000111'.slice(3,9);expect(input).toBe('111000');
@@ -73,22 +73,40 @@ describe('원 자료에서 오답·조건 누락이 있었던 계산 검산',()=
   });
 });
 
-it('족보·기존 문제 혼합 응시, 5지선다, 자기 평가, 오답·북마크 백업을 보존한다',async()=>{
+it('족보·기존 문제 혼합 응시에서 부분 점수, 자기 평가와 백업을 보존한다',async()=>{
   const owner='past-fixture',other='past-restore';
-  const ids=['PQ-worm-choice','PQ-session',questions[0].id];
+  const ids=['PQ-worm-choice','PQ-session','PQ-cia',questions[0].id];
   const draft=newDraft(owner,'practice','족보와 기존 복습',ids,60,false);
-  draft.answers={'PQ-worm-choice':'4','PQ-session':'논리적 연결과 상태'};
+  draft.answers={'PQ-worm-choice':'4','PQ-session':'사용자와 시스템 사이의 접속.','PQ-cia':'기밀성, 무결성, 가용성'};
   const profile=emptyProfile(owner);profile.draft=draft;
   await updateProfile(owner,p=>Object.assign(p,profile));await submitDraft(owner,draft.id);
   let saved=await getProfile(owner);expect(saved.attempts[0].pending).toBe(1);
+  await evaluateEssay(owner,draft.id,'PQ-cia',true);
   await evaluateEssay(owner,draft.id,'PQ-session',true);
   await updateProfile(owner,p=>{p.bookmarks.push({userId:owner,createdAt:p.createdAt,updatedAt:p.updatedAt,kind:'question',targetId:'PQ-worm-choice'});});
-  saved=await getProfile(owner);expect(saved.attempts[0].score).toBe(67);
+  saved=await getProfile(owner);expect(saved.attempts[0].score).toBe(63);
+  expect(saved.attempts[0].grades['PQ-session']).toBe(false);
   const text=exportBackup(saved);expect(validateBackup(text).attempts[0].questionIds).toEqual(ids);
   await importBackup(other,text,'replace');const restored=await getProfile(other);
   expect(restored.attempts[0].answers).toEqual(draft.answers);expect(restored.bookmarks[0].targetId).toBe('PQ-worm-choice');
-  expect(restored.wrongNotes[0].questionId).toBe(questions[0].id);
+  expect(restored.attempts[0].score).toBe(63);
+  expect(restored.wrongNotes.map(note=>note.questionId)).toEqual(['PQ-session',questions[0].id]);
   expect(restored.attempts[0].userId).toBe(other);
   const newer=newDraft(owner,'practice','새 초안',['PQ-vpn'],60,false);expect(newer.choiceOrders['PQ-vpn']).toHaveLength(5);
   await updateProfile(owner,p=>{p.draft=newer;});expect(validateBackup(exportBackup(await getProfile(owner))).draft!.questionIds).toEqual(['PQ-vpn']);
+});
+
+it('사진 복원 서술형 14문항에 모범답안 만점과 공란 0점을 확인한다',()=>{
+  const essays=pastPapers.filter(p=>p.id==='2024-mid'||p.id==='2024-final')
+    .flatMap(p=>p.questionIds).map(id=>questionMap[id]).filter(q=>q.kind==='essay');
+  expect(essays).toHaveLength(14);
+  for(const q of essays){
+    const full=checkKeywords(q,q.modelAnswer)!;
+    expect(full.earned,q.id).toBe(full.total);
+    expect(checkKeywords(q)?.earned,q.id).toBe(0);
+  }
+  expect(checkKeywords(questionMap['PQ-owasp2025'],'A01 Broken Access Control, A05 Injection')?.earned).toBe(2);
+  expect(checkKeywords(questionMap['PQ-des-sbox'],'6비트 입력은 111000, 행은 2, 출력은 1011')?.earned).toBe(2);
+  expect(checkKeywords(questionMap['PQ-des-sbox'],'111000, 행 10₂, 열 1100₂, 출력 0011')?.earned).toBe(4);
+  expect(checkKeywords(questionMap['PQ-playfair'],'OGONOFVLRBEVSIISNVINTSADCV')?.earned).toBe(0);
 });

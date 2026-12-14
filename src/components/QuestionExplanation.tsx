@@ -2,6 +2,7 @@ import { ArrowRight } from "lucide-react";
 import { Link } from "react-router-dom";
 import { lessonMap } from "../content";
 import { exampleRefs } from "../content/final";
+import { checkKeywords } from "../engine";
 import type { Question } from "../types";
 import { Sources } from "./Materials";
 import { PastProvenance } from "./PastQuestion";
@@ -20,8 +21,13 @@ export function correctText(q: Question) {
       ? `${q.numeric!.value} ${q.numeric!.unit}`
       : q.modelAnswer;
 }
-export function Explanation({ q, answer }: { q: Question; answer?: string }) {
+export function Explanation({ q, answer, useKeywords = true }: {
+  q: Question;
+  answer?: string;
+  useKeywords?: boolean;
+}) {
   const ref = exampleRefs[q.id];
+  const keywords = useKeywords ? checkKeywords(q, answer) : null;
   if (q.final) return <div className="explanation">
     <span className="eyebrow">강의 기반 예상문제 · {q.final.chapter}장 슬라이드 {q.final.slides}</span>
     {answer !== undefined && <p className="final-answer">내 답 · {answerText(q,answer)}</p>}
@@ -38,11 +44,11 @@ export function Explanation({ q, answer }: { q: Question; answer?: string }) {
       {q.kind==='essay'?<><h3>모범답안</h3><p>{correctText(q)}</p></>:<h3>정답 · {correctText(q)}</h3>}
       {answer !== undefined && <p>내 답: {answerText(q, answer)}</p>}
       {q.explanation !== q.modelAnswer && <p>{q.explanation}</p>}
-      <ol>
+      {!keywords && <ol>
         {q.steps.map((s, i) => (
           <li key={i}>{s}</li>
         ))}
-      </ol>
+      </ol>}
       {q.choices && (
         <details>
           <summary>선지별 이유</summary>
@@ -55,7 +61,17 @@ export function Explanation({ q, answer }: { q: Question; answer?: string }) {
           </ul>
         </details>
       )}
-      {q.kind === "essay" && (
+      {keywords ? (
+        <section aria-label="핵심어 채점 결과" className="keyword-score">
+          <h4>핵심어 채점 · {keywords.earned} / {keywords.total}점</h4>
+          <ul>
+            {keywords.checks.map(({ label, matched }) => (
+              <li key={label}><b>{matched ? "충족" : "누락"}</b> · {label}</li>
+            ))}
+          </ul>
+          <p className="muted">항목당 1점입니다. 문장에 표현된 핵심어를 확인하므로 설명의 의미는 모범답안과 비교하세요.</p>
+        </section>
+      ) : q.kind === "essay" && (
         <>
           <h4>자기 평가 요소</h4>
           <ul>

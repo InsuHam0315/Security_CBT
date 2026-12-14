@@ -17,7 +17,7 @@ import {
   allTopics,
 } from "../content";
 import type { ExamDraft } from "../types";
-import { grade, topicStats } from "../engine";
+import { checkKeywords, grade, topicStats } from "../engine";
 import {
   evaluateEssay,
   patchDraft,
@@ -72,7 +72,10 @@ export function Quiz() {
     data = caseMap[q.caseId],
     answer = draft.answers[q.id] ?? "",
     checked = draft.mode === "practice" && draft.checked.includes(q.id),
-    result = checked ? grade(q, answer, draft.selfGrades[q.id]) : null,
+    keywords = checked ? checkKeywords(q, answer) : null,
+    result = keywords
+      ? keywords.earned === keywords.total
+      : checked ? grade(q, answer, draft.selfGrades[q.id]) : null,
     remaining =
       draft.endsAt === null
         ? null
@@ -197,7 +200,9 @@ export function Quiz() {
                 {q.kind === "numeric"
                   ? `${q.numeric!.unit} · ${q.numeric!.rounding} · 허용 오차 ±${q.numeric!.tolerance}`
                   : q.kind === "essay"
-                    ? q.past || q.final ? "질문의 모든 항목과 계산 근거를 적어 보세요. 제출 후 채점 요소로 자기 평가합니다." : "근거와 해석 한계를 2~4문장으로 적어 보세요."
+                    ? q.past?.keywords
+                      ? "질문이 요구하는 핵심 개념과 계산 근거를 적어 보세요. 충족한 항목만큼 부분 점수를 받습니다."
+                      : q.past || q.final ? "질문의 모든 항목과 계산 근거를 적어 보세요. 제출 후 채점 요소로 자기 평가합니다." : "근거와 해석 한계를 2~4문장으로 적어 보세요."
                     : "지정된 용어로 짧게 입력하세요."}
                 <AnswerInput key={`${draft.userId}:${draft.id}:${q.id}`}
                   kind={q.kind} savedValue={answer} onSave={setAnswer} />
@@ -237,16 +242,18 @@ export function Quiz() {
             {checked && (
               <>
                 <p
-                  className={`grade-status ${result === true ? "correct" : result === false ? "incorrect" : ""}`}
+                  className={`grade-status ${result === true ? "correct" : result === false && !keywords?.earned ? "incorrect" : ""}`}
                 >
-                  {result === null
+                  {keywords && keywords.earned > 0 && keywords.earned < keywords.total
+                    ? "부분 점수"
+                    : result === null
                     ? "서술 답안 · 자기 평가 대기"
                     : result
                       ? "✓ 정답"
                       : "× 오답"}
                 </p>
                 <Explanation q={q} answer={answer} />
-                {q.kind === "essay" && (
+                {q.kind === "essay" && !keywords && (
                   <div className="actions">
                     <button
                       onClick={() => gradeSelf(true)}
@@ -350,7 +357,9 @@ export function Results() {
       <Heading
         eyebrow="RESULT & REFLECTION"
         title={a.title}
-        description={`${a.expired ? "시간 만료로 제출 · " : ""}미응답은 오답. 서술 답안은 자기 평가 결과로 확정합니다.`}
+        description={`${a.expired ? "시간 만료로 제출 · " : ""}${a.keywordGrading
+          ? "서술형의 핵심어 부분 점수를 포함한 100점 환산 결과입니다. 미응답은 0점입니다."
+          : "미응답은 오답. 서술 답안은 자기 평가 결과로 확정합니다."}`}
       />
       <section className="result-summary glass">
         <div>
@@ -358,7 +367,7 @@ export function Results() {
           <strong>{a.score === null ? "평가 대기" : `${a.score}점`}</strong>
         </div>
         <div>
-          <span>정답</span>
+          <span>{a.keywordGrading ? "만점 문항" : "정답"}</span>
           <strong>
             {a.correct} / {a.total}
           </strong>
@@ -393,21 +402,23 @@ export function Results() {
           결과 보기
           <select value={filter} onChange={(e) => setFilter(e.target.value)}>
             <option value="all">전체</option>
-            <option value="wrong">오답</option>
+            <option value="wrong">{a.keywordGrading ? "오답·부분 점수" : "오답"}</option>
             <option value="pending">자기 평가 대기</option>
           </select>
         </label>
       </div>
       {visible.map((qid) => {
         const q = questionMap[qid],
-          g = a.grades[qid];
+          g = a.grades[qid],
+          keywords = a.keywordGrading ? checkKeywords(q, a.answers[qid]) : null,
+          partial = keywords && keywords.earned > 0 && keywords.earned < keywords.total;
         return (
           <article className="panel result-question" key={qid}>
             <div className="question-top">
               <span
-                className={`tag ${g ? "correct" : g === false ? "incorrect" : ""}`}
+                className={`tag ${g ? "correct" : g === false && !partial ? "incorrect" : ""}`}
               >
-                {g === null ? "자기 평가 대기" : g ? "✓ 정답" : "× 오답"} ·{" "}
+                {partial ? "부분 점수" : g === null ? "자기 평가 대기" : g ? "✓ 정답" : "× 오답"} ·{" "}
                 {a.finalMemo!==undefined ? (a.questionIds.indexOf(qid)+(a.questionIds.indexOf(qid)>=6?2:1))+'번' : qid}
               </span>
               <BookmarkButton targetId={qid} kind="question" />
@@ -417,8 +428,8 @@ export function Results() {
               <summary>공통 자료 다시 보기 · {caseMap[q.caseId].title}</summary>
               <Materials data={caseMap[q.caseId]} />
             </details>}
-            <Explanation q={q} answer={a.answers[qid] ?? ""} />
-            {q.kind === "essay" && a.answers[qid]?.trim() && (
+            <Explanation q={q} answer={a.answers[qid] ?? ""} useKeywords={!!a.keywordGrading} />
+            {q.kind === "essay" && !keywords && a.answers[qid]?.trim() && (
               <div className="actions">
                 <button
                   aria-pressed={a.selfGrades[qid] === true}

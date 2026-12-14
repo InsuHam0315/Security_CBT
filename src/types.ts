@@ -1,9 +1,14 @@
 export type TopicId = "A" | "B" | "C" | "D" | "E" | "F" | "G" | "H" | `T${5|6|7|8|9|10}`;
+export interface KeywordCriterion {
+  label: string;
+  accepts: RegExp;
+}
 export interface PastMeta {
   status: "기출 복원" | "정리자료 재구성";
   occurrences: { sourceId: string; locator: string }[];
   correction?: string;
   references: { title: string; url: string }[];
+  keywords?: KeywordCriterion[];
   material?: { title: string; description: string; columns: string[]; rows: string[][] };
 }
 export interface Source {
@@ -226,6 +231,7 @@ export interface Attempt extends Owned {
   mode: "practice" | "exam";
   questionIds: string[];
   finalMemo?: string;
+  keywordGrading?: true;
   answers: Record<string, Answer>;
   grades: Record<string, boolean | null>;
   correct: number;
