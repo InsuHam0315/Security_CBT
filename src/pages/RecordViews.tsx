@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { ArrowRight, BookOpen } from "lucide-react";
-import { cases, allCases, lessons, lessonMap, questionMap, allTopics as topics } from "../content";
+import { cases, allCases, classroomUnits, classroomUnitMap, questionMap, allTopics as topics } from "../content";
 import { useStudy } from "../context";
 import { topicStats } from "../engine";
 import { updateProfile } from "../storage";
@@ -26,9 +26,9 @@ export function Records() {
   return <>
     <Heading eyebrow="MY LEARNING RECORD" title={`${session.displayName}의 ${views[view]}`} description="현재 사용자의 진도·응시·오답·북마크를 확인합니다. 채점하지 않은 서술 응답은 자기 평가 대기로 남습니다." />
     <div className="actions record-view-tabs">{Object.entries(views).map(([key, label]) => <Link key={key} className={`button ${view === key ? "primary" : ""}`} to={key === "overview" ? "/records" : `/records?view=${key}`} aria-current={view === key ? "page" : undefined}>{label}</Link>)}</div>
-    <section className="stat-grid">{[["누적 응시", `${profile.attempts.length}회`], ["읽기 완료", `${completed}/${lessons.length}`], ["복습할 오답", `${profile.wrongNotes.filter((w) => !w.resolved).length}개`], ["북마크", `${profile.bookmarks.length}개`]].map(([label, value]) => <div className="stat-card glass" key={label}><span>{label}</span><strong>{value}</strong></div>)}</section>
-    {show("progress") && <section className="panel"><h2>강의별 진도</h2><progress max={lessons.length} value={completed} />
-      <div className="progress-list">{lessons.map((l) => {
+    <section className="stat-grid">{[["누적 응시", `${profile.attempts.length}회`], ["읽기 완료", `${completed}/${classroomUnits.length}`], ["복습할 오답", `${profile.wrongNotes.filter((w) => !w.resolved).length}개`], ["북마크", `${profile.bookmarks.length}개`]].map(([label, value]) => <div className="stat-card glass" key={label}><span>{label}</span><strong>{value}</strong></div>)}</section>
+    {show("progress") && <section className="panel"><h2>강의별 진도</h2><progress max={classroomUnits.length} value={completed} />
+      <div className="progress-list">{classroomUnits.map((l) => {
         const progress = profile.progress.find((p) => p.lessonId === l.id);
         return <div className="progress-row" key={l.id}><span className="tag">{l.id}</span><Link to={`/lessons/${l.id}`}>{l.title}</Link><span className={`tag ${progress?.completed ? "correct" : ""}`}>{progress?.completed ? "✓ 읽기 완료" : progress || profile.lastLessonId === l.id ? "읽는 중" : "아직 읽지 않음"}</span></div>;
       })}</div>
@@ -39,7 +39,7 @@ export function Records() {
     {show("weakness") && <><section className="panel"><h2>주제별 정답률</h2>{topics.map((t) => <div className="weakness-row" key={t.id}><span>{t.title}</span>{stats[t.id] ? <><b>{Math.round(stats[t.id].correct / stats[t.id].total * 100)}%</b><small>{stats[t.id].correct}/{stats[t.id].total} · 누적 채점 응답</small></> : <small>아직 응시하지 않음</small>}</div>)}</section>
       <div className="records-layout">{[["학습 기능별 취약점", skills], ["실수 유형별 취약점", mistakes]].map(([label, data]) => <section className="panel" key={String(label)}><h2>{String(label)}</h2>{Object.entries(data as typeof skills).length ? Object.entries(data as typeof skills).map(([key, stat]) => <div className="weakness-row" key={key}><span>{key}</span><b>{stat.total - stat.correct}회 오답</b><small>{stat.correct}/{stat.total} 정답 · 자기 평가 포함</small></div>) : <p className="empty">채점된 응답이 없습니다.</p>}</section>)}</div>
     </>}
-    {show("bookmarks") && <section className="panel"><h2>북마크</h2>{profile.bookmarks.length ? <><Link className="button" to="/practice?bookmarks=1">북마크 문제 복습</Link><div className="bookmark-list">{profile.bookmarks.map((b) => <div className="linked-case" key={b.kind + b.targetId}><div><span className="tag">{b.kind === "lesson" ? "강의" : "문제"} · {b.targetId}</span><strong>{b.kind === "lesson" ? lessonMap[b.targetId]?.title : questionMap[b.targetId]?.stem}</strong></div><Link className="button" to={b.kind === "lesson" ? `/lessons/${b.targetId}` : `/practice?question=${b.targetId}`}>{b.kind === "lesson" ? "읽기" : "다시 풀기"}<ArrowRight size={14} /></Link></div>)}</div></> : <p className="empty">강의와 문제의 북마크 버튼으로 저장하세요.</p>}</section>}
+    {show("bookmarks") && <section className="panel"><h2>북마크</h2>{profile.bookmarks.length ? <><Link className="button" to="/practice?bookmarks=1">북마크 문제 복습</Link><div className="bookmark-list">{profile.bookmarks.map((b) => <div className="linked-case" key={b.kind + b.targetId}><div><span className="tag">{b.kind === "lesson" ? "강의" : "문제"} · {b.targetId}</span><strong>{b.kind === "lesson" ? classroomUnitMap[b.targetId]?.title : questionMap[b.targetId]?.stem}</strong></div><Link className="button" to={b.kind === "lesson" ? `/lessons/${b.targetId}` : `/practice?question=${b.targetId}`}>{b.kind === "lesson" ? "읽기" : "다시 풀기"}<ArrowRight size={14} /></Link></div>)}</div></> : <p className="empty">강의와 문제의 북마크 버튼으로 저장하세요.</p>}</section>}
     <div className="actions"><Link className="button" to="/account?view=backup">백업·복원</Link><Link className="button" to="/wrong">오답 복습</Link>{profile.draft && <Link className="button primary" to="/quiz">이어서 풀기</Link>}</div>
   </>;
 }

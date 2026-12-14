@@ -11,7 +11,7 @@ import type {
   WrongNote,
 } from "./types";
 import { grade, scoreDraft } from "./engine";
-import { lessons, lessonMap, questionMap } from "./content";
+import { classroomUnits, classroomUnitMap, questionMap } from "./content";
 
 export const DB_NAME = "computer-security-cbt:v1";
 export const SESSION_KEY = "computer-security-cbt:tab-session:v1";
@@ -397,7 +397,7 @@ export async function readLesson(
 }
 
 export async function readChapter(owner: string, topic: TopicId, completed: boolean) {
-  const members=lessons.filter(l=>l.topic===topic);
+  const members=classroomUnits.filter(l=>l.topic===topic);
   if (!members.length) throw new Error('강의 범위를 찾을 수 없습니다.');
   return updateProfile(owner,p=>{
     const now=new Date().toISOString();
@@ -559,12 +559,12 @@ export function validateBackup(json: string): Profile {
     a.score = a.pending ? null : Math.round((a.correct / a.total) * 100);
   }
   if (
-    p.progress.some((x) => !lessonMap[x.lessonId]) ||
+    p.progress.some((x) => !classroomUnitMap[x.lessonId]) ||
     p.bookmarks.some((b) =>
-      b.kind === "lesson" ? !lessonMap[b.targetId] : !questionMap[b.targetId],
+      b.kind === "lesson" ? !classroomUnitMap[b.targetId] : !questionMap[b.targetId],
     ) ||
     p.wrongNotes.some((w) => !questionMap[w.questionId]) ||
-    (p.lastLessonId && !lessonMap[p.lastLessonId])
+    (p.lastLessonId && !classroomUnitMap[p.lastLessonId])
   )
     throw new Error("백업의 강의·문제 참조가 잘못됐습니다.");
   if (p.draft) {

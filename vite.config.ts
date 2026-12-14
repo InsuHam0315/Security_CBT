@@ -11,6 +11,7 @@ export default defineConfig({
             { name: "vendor", test: /node_modules/ },
             { name: "lesson-content", test: /src[\\/]content[\\/]lessons\.json$/ },
             { name: "final-keywords", test: /src[\\/]content[\\/]finalKeywords\.ts$/ },
+            { name: "detailed-lessons", test: /src[\\/]content[\\/]detailedLessons\.ts$/ },
             { name: "case-content", test: /src[\\/]content[\\/]cases\.json$/ },
             { name: "question-content", test: /src[\\/]content[\\/]questions\.json$/ },
           ],

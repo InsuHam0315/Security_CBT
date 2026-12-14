@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { BookOpen, ChartNoAxesCombined, Check, ChevronDown, CircleUserRound, ClipboardList, FlaskConical, House, Layers, Target, Timer } from "lucide-react";
-import { blueprints, cases, lessons, topics } from "../content";
+import { blueprints, cases, classroomUnits, topics } from "../content";
 import { useStudy } from "../context";
 import { notes } from '../content/finalNotes';
 import { pastPapers } from '../content/past';
@@ -59,10 +59,11 @@ export function SidebarNav() {
       </div>
       <div className="nav-children" id={`nav-${id}`} hidden={!open[id]}>
         {items.map(renderItem)}
-        {id === "lessons" && topics.map((t) => renderItem({label: t.title, to: `/lessons/chapter/${t.id}`, completed: lessons.filter(l=>l.topic===t.id).every(l=>profile.progress.some(p=>p.lessonId===l.id&&p.completed))}))}
+        {id === "lessons" && topics.map((t) => renderItem({label: t.title, to: `/lessons/chapter/${t.id}`, completed: classroomUnits.filter(l=>l.topic===t.id).every(l=>profile.progress.some(p=>p.lessonId===l.id&&p.completed))}))}
         {id === "lessons" && notes.map(note => renderItem({
           label: `${String(note.chapter).padStart(2, "0")} ${note.title}`,
           to: `/lessons/chapter/${note.chapter}`,
+          completed: classroomUnits.filter(unit=>unit.topic===`T${note.chapter}`).every(unit=>profile.progress.some(p=>p.lessonId===unit.id&&p.completed)),
         }))}
       </div>
     </div>)}

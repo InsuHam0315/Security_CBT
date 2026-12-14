@@ -14,28 +14,40 @@ try{
    const fit=async()=>assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),'overflow '+width);
    await page.goto(base+'#/lessons');
    await main.getByRole('heading',{name:'5~10장 · 중간고사 이후',exact:true}).waitFor();
-   await main.getByText('5장 코드 보안',{exact:true}).click();
+   await main.getByRole('link',{name:'5장 전체 읽기',exact:true}).click();
    for(let chapter=5;chapter<=10;chapter++){
      assert.match(page.url(),new RegExp('/lessons/chapter/'+chapter+'$'));
-     const sections=main.locator(`.detailed-chapter[data-chapter='${chapter}'] .detailed-book > section`);
+     const article=main.locator(`.lesson-article.chapter-article[data-chapter='${chapter}']`);
+     const sections=article.locator('.ppt-section');
      await sections.first().waitFor();
      assert((await sections.count())>=9);
-     assert((await sections.first().locator('.detailed-explanation > p').count())>=2);
-     const picture=sections.first().locator('.fn-slide-preview img');
-     await picture.scrollIntoViewIfNeeded();
-     await page.waitForFunction(e=>e.complete&&e.naturalWidth===1600,await picture.elementHandle());
-     const heading=await sections.nth(1).locator('h2').innerText();
+     assert((await article.locator('.chapter-unit').count())>=4);
+     assert((await sections.first().locator('p').count())>=2);
+     assert.equal(await article.locator('img').count(),0);
+     await article.locator('#chapter-extras').waitFor();
+     await article.locator('#chapter-checks .chapter-check-group').first().waitFor();
+     assert.equal(await article.locator('#chapter-practice a').getAttribute('href'),'#/practice?topic=T'+chapter);
+     const heading=await sections.nth(1).locator('h3').innerText();
      if(width<=760)await main.locator('.mobile-lesson-toc summary').click();
      const toc=main.locator(width<=760?'.mobile-lesson-toc':'.lesson-toc');
      await toc.getByRole('button',{name:heading,exact:true}).click();
-     assert.equal(await sections.nth(1).evaluate(el=>document.activeElement===el),true);
+     await page.waitForFunction(e=>e.getBoundingClientRect().top<innerHeight/2,await sections.nth(1).elementHandle());
      await fit();
      if(chapter===5){
        const shell=sections.filter({hasText:'셸이 하는 일과 SetUID의 권한'});
+       await shell.locator('.chapter-slides summary').click();
        await shell.getByRole('button',{name:'PPT 19번 슬라이드 보기',exact:true}).click();
        const chart=shell.locator('.fn-slide-preview img');
        await chart.evaluate(image=>image.decode());
        assert.match(await chart.getAttribute('src'),/\/5-19\.webp$/);
+       await shell.locator('.chapter-slides summary').click();
+       await article.getByRole('button',{name:'북마크',exact:true}).first().click();
+       await article.getByRole('button',{name:'북마크 해제',exact:true}).waitFor();
+       await article.getByRole('button',{name:'장 전체 읽기 완료',exact:true}).click();
+       await article.getByRole('button',{name:'장 전체 읽기 완료 해제',exact:true}).waitFor();
+       await page.reload();
+       await article.getByRole('button',{name:'북마크 해제',exact:true}).waitFor();
+       await article.getByRole('button',{name:'장 전체 읽기 완료 해제',exact:true}).waitFor();
        await page.screenshot({path:'test-results/detailed-chapter-'+width+'.png'});
      }
      if(chapter<10)await main.getByText('다음 장 읽기',{exact:true}).click();
@@ -169,7 +181,7 @@ try{
    await main.locator('.wrong-card').first().waitFor();
    await fit();
    assert.deepEqual(errors,[]);
-   console.log(width,'question-by-question review / answer edits / whole-exam grading / save / reload / timeout OK');
+   console.log(width,'chapter layout / slides / reading progress / bookmarks / final grading OK');
    await page.close();
  }
 }finally{await browser.close()}

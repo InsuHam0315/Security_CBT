@@ -39,7 +39,7 @@ import {
   cases,
   caseMap,
   lessons,
-  lessonMap,
+  classroomUnitMap,
   questions,
   topics,
 } from "./content";
@@ -473,7 +473,7 @@ function Home() {
           <Link className="today-row" to={`/lessons/${next}`}>
             <BookOpen size={18} />
             <div>
-              <strong>{lessonMap[next].title}</strong>
+              <strong>{classroomUnitMap[next].title}</strong>
               <p>이어서 읽을 강의</p>
             </div>
             <ArrowRight size={16} />
