@@ -23,6 +23,9 @@ try{
      assert((await sections.count())>=9);
      assert((await article.locator('.chapter-unit').count())>=4);
      assert((await sections.first().locator('p').count())>=2);
+     const lessonText=(await sections.locator('p').allTextContents()).join(' ');
+     assert(!/\d+번(?:의|을|이|은|에|에서)|보세요|하세요|찾아보|따라가/.test(lessonText));
+     if(chapter===5)assert.match(lessonText,/프로세스의 주소 공간은 용도에 따라 나뉩니다/);
      assert.equal(await article.locator('img').count(),0);
      await article.locator('#chapter-extras').waitFor();
      await article.locator('#chapter-checks .chapter-check-group').first().waitFor();
@@ -34,7 +37,7 @@ try{
      await page.waitForFunction(e=>e.getBoundingClientRect().top<innerHeight/2,await sections.nth(1).elementHandle());
      await fit();
      if(chapter===5){
-       const shell=sections.filter({hasText:'셸이 하는 일과 SetUID의 권한'});
+       const shell=sections.filter({hasText:'셸과 SetUID의 권한'});
        await shell.locator('.chapter-slides summary').click();
        await shell.getByRole('button',{name:'PPT 19번 슬라이드 보기',exact:true}).click();
        const chart=shell.locator('.fn-slide-preview img');
