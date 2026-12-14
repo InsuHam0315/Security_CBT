@@ -22,10 +22,12 @@ try{
      await sections.first().waitFor();
      assert((await sections.count())>=9);
      assert((await article.locator('.chapter-unit').count())>=4);
-     assert((await sections.first().locator('p').count())>=2);
-     const lessonText=(await sections.locator('p').allTextContents()).join(' ');
+     assert.equal(await sections.locator('ul.lecture-points').count(),await sections.count());
+     const lessonText=(await sections.locator('.lecture-points').allTextContents()).join(' ');
+     assert(!/(?:습니다|합니다|입니다|됩니다)\./.test(lessonText));
      assert(!/\d+번(?:의|을|이|은|에|에서)|보세요|하세요|찾아보|따라가/.test(lessonText));
-     if(chapter===5)assert.match(lessonText,/프로세스의 주소 공간은 용도에 따라 나뉩니다/);
+     if(chapter===5)assert.match(lessonText,/프로세스 주소 공간.*후입선출\(LIFO\)/);
+     if(chapter===6)assert.match(lessonText,/웜 — 숙주 파일 없이 자기 복제 후 네트워크를 통해 다른 시스템으로 전파/);
      assert.equal(await article.locator('img').count(),0);
      await article.locator('#chapter-extras').waitFor();
      await article.locator('#chapter-checks .chapter-check-group').first().waitFor();
@@ -68,7 +70,8 @@ try{
      const sections=await main.locator('.fn-book section').all();
      for(const section of sections){
        assert.deepEqual(await section.locator(':scope > *').evaluateAll(els=>els.map(e=>e.tagName)),
-         ['SPAN','H2','FIGURE','P','DIV','DIV']);
+         ['SPAN','H2','FIGURE','UL','DIV','DIV']);
+       assert(await section.locator('.lecture-points > li').count()>=3);
        assert.deepEqual(await section.locator(':scope > div').evaluateAll(els=>els.map(e=>e.className)),
          ['fn-keywords','fn-check']);
        const keywords=await section.locator('.fn-keyword-list li').allTextContents();

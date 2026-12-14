@@ -25,6 +25,12 @@ try{
   for(const topic of ['A','B','C','D']){
    await page.goto(base+'#/lessons/chapter/'+topic);await page.locator('.chapter-article').waitFor();
    const count=await page.locator('.ppt-section').count();assert(count>=28);
+   const lists=page.locator('.ppt-section > ul.lecture-points');
+   assert.equal(await lists.count(),count);
+   for (const text of await lists.allTextContents()) {
+     assert(text.trim().length>0);
+     assert.doesNotMatch(text,/(?:습니다|합니다|입니다|됩니다)\./);
+   }
    assert.equal(await page.locator('.chapter-article img').count(),0);
    assert(await page.locator('#chapter-extras').isVisible());
    if(width>760){

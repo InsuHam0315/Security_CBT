@@ -11,6 +11,7 @@ import { Heading, BookmarkButton } from "../components/UI";
 import { Code, Sources } from "../components/Materials";
 import { WorkedExamples, LessonLab } from "../components/LessonStudy";
 import { SlideViewer } from "../components/FinalSlides";
+import { LecturePoints } from "../components/LecturePoints";
 
 const chapterList = [
   ...topics.map((t, i) => ({ ...t, number: i + 1, finalChapter: undefined })),
@@ -73,11 +74,11 @@ function ChapterReading({ chapter }: { chapter: typeof chapterList[number] }) {
       <Link to={practicePath}>이 장 문제 연습 →</Link>
     </nav>
     <Heading eyebrow={`CHAPTER ${chapter.number} · PPT 순서`} title={chapter.title}
-      description="이 페이지에서 장 전체를 읽을 수 있습니다. 본문 옆 슬라이드 번호로 PPT의 같은 위치를 확인하세요."/>
+      description="장 전체 필기노트 · 소제목별 PPT 번호"/>
     <div className="lesson-layout chapter-layout">
       <article className="lesson-article chapter-article panel" data-chapter={chapter.number}>
         <details className="mobile-lesson-toc"><summary>이 장의 목차 · 바로가기</summary><nav aria-label="장 목차">{toc}</nav></details>
-        <p className="chapter-basis"><strong>PPT 기반 본문</strong> · 강의 자료의 순서·표·그림·코드 흐름을 글로 설명합니다. PPT에 포함된 교육용 사례는 본문에 표시했습니다.</p>
+        <p className="chapter-basis"><strong>PPT 기반 본문</strong> · 슬라이드 순서에 따라 개념과 원리, 강의 사례 정리</p>
         {units.map(unit => <div className="chapter-unit" key={unit.id} id={unit.id} data-lesson-id={unit.id}>
           <header className="chapter-unit-heading"><span className="eyebrow">{unit.pptOutline}</span><h2>{unit.title}</h2>
             <BookmarkButton targetId={unit.id} kind="lesson"/>
@@ -86,7 +87,7 @@ function ChapterReading({ chapter }: { chapter: typeof chapterList[number] }) {
           {(unit as ClassroomUnit).sections.map((section, i) => <section className="ppt-section" id={`${unit.id}-s${i}`} key={section.heading}>
             <h3>{section.heading}</h3>
             <div className="section-source">PPT {section.sources.flatMap(ref => ref.pages).join(', ')}번 슬라이드</div>
-            {section.body.map((paragraph, j) => <p key={j}>{paragraph}</p>)}
+            <LecturePoints points={section.body} />
             {section.table && <div className="table-scroll ppt-table"><table>
               <caption>{section.heading} · PPT 항목을 풀어 쓴 표</caption>
               <thead><tr>{section.table.columns.map(column => <th key={column} scope="col">{column}</th>)}</tr></thead>
@@ -100,11 +101,10 @@ function ChapterReading({ chapter }: { chapter: typeof chapterList[number] }) {
         </div>)}
         <section id="chapter-extras" className="chapter-extras">
           <span className="eyebrow">추가 해설·정정 · PPT 본문과 구분</span><h2>추가 해설과 원자료 정정</h2>
-          <p>아래는 PPT를 읽으며 놓치기 쉬운 조건과 개념 차이를 풀어 쓴 내용입니다.</p>
           {supplemental.map(unit => <div key={unit.id} id={`${unit.id}-extra`} className="chapter-extra-unit">
             <p className="muted">관련 본문: {unit.title} <button className="supplement-jump" onClick={() => jump(unit.id)}>본문으로 돌아가기 ↑</button></p>
             {unit.additionalSections.map(extra => <section key={extra.heading}><h3>{extra.heading}</h3>
-              {extra.body.map((paragraph, j) => <p key={j}>{paragraph}</p>)}
+              <LecturePoints points={extra.body} />
               {!!extra.links.length && <ul className="supplement-links">{extra.links.map(link => <li key={link.url}>
                 <a href={link.url} target="_blank" rel="noreferrer">{link.title} ↗</a></li>)}</ul>}
             </section>)}

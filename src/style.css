@@ -2652,6 +2652,25 @@ main>.panel { margin-bottom:24px; }
 .chapter-unit-heading h2 { margin:8px 0; font-size:30px; }
 .chapter-article .ppt-section h3 { font-size:23px; margin:0 0 6px; line-height:1.6; }
 .section-source { font-size:14px; color:var(--muted); margin-bottom:14px; line-height:1.6; }
+.chapter-article :is(h2, h3, .chapter-basis), .fn-book h2 {
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.lecture-points {
+  margin: 16px 0 24px;
+  padding-inline-start: 1.25em;
+  line-height: 1.8;
+  font-size: 1.05rem;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.lecture-points li { padding-inline-start: .25em; }
+.lecture-points li + li { margin-top: .6em; }
+.lecture-points li::marker { color: var(--accent); }
+.lecture-points strong { font-weight: 750; }
+.lecture-points ul { margin: .25em 0; padding-inline-start: 1.2em; font-size: .96em; }
+.lecture-points ul li + li { margin-top: .25em; }
 .chapter-basis { border-left:3px solid var(--accent); padding:12px 20px; background:var(--accent-dim); font-size:16px; }
 .ppt-table table { min-width:520px; white-space:normal; }
 .ppt-table caption { text-align:left; font-size:14px; padding-bottom:10px; color:var(--muted); }

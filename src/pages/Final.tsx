@@ -13,6 +13,7 @@ import {AnswerInput} from '../components/AnswerInput';
 import {PastMaterial} from '../components/PastQuestion';
 import {Explanation} from '../components/QuestionExplanation';
 import {FinalSlides} from '../components/FinalSlides';
+import {LecturePoints} from '../components/LecturePoints';
 import type {ExamDraft} from '../types';
 import './final.css';
 
@@ -42,7 +43,7 @@ export function FinalHub(){
    <Link to="/final"><ArrowLeft size={15}/> 기말고사 CBT</Link>
    <div className="fn-heading"><span className="eyebrow">LECTURE NOTES · 기말 필기노트</span>
    <h1>{two(note.chapter)} {note.title}</h1>
-   <p>소제목마다 PPT, 요약 설명, 핵심 단어와 정의를 함께 볼 수 있어요.</p>
+   <p>원본 PPT · 핵심 내용 · 용어와 정의 · 복습 질문</p>
    <Link to={`/lessons/chapter/${note.chapter}`}>이 장 상세 강의 <ArrowRight size={15}/></Link></div>
    <nav className="fn-jump" aria-label="이 장의 목차">{note.sections.map((s,i)=><button key={i} onClick={()=>document.getElementById('note-'+i)?.scrollIntoView()}>{two(i+1)} · {s[1]}</button>)}</nav>
    <article className="panel fn-book">{note.sections.map(([slides,title,body,check],i)=>{
@@ -50,7 +51,7 @@ export function FinalHub(){
      return <section id={'note-'+i} key={i}>
      <span className="eyebrow">PPT {slides}</span><h2>{title}</h2>
      <FinalSlides key={note.chapter} chapter={note.chapter} section={i} />
-     <p>{body}</p>
+     <LecturePoints points={body}/>
      <div className="fn-keywords">
       <h3>핵심 단어</h3>
       <ul className="fn-keyword-list" aria-label={`${title} 핵심 단어`}>
@@ -66,10 +67,29 @@ export function FinalHub(){
      </div>
      <div className="fn-check"><b>복습 질문</b> {check}</div>
    </section>})}</article>
-   {note.chapter===8 && <section className="panel fn-extra"><span className="eyebrow">추가 해설 · 교수님 예시 3번</span><h2>전자서명의 다섯 특성</h2><p>위조 불가 · 서명자 인증 · 변경 불가 · 재사용 불가 · 부인 방지. 여기서 변경 불가는 수정한 문서에 기존 서명이 유효하지 않다는 뜻입니다. 재사용 불가는 다른 문서에 서명을 옮길 수 없다는 뜻입니다. 같은 문서의 반복 전송은 거래 번호로 따로 확인합니다.</p></section>}
+   {note.chapter===8 && <section className="panel fn-extra"><span className="eyebrow">추가 해설 · 교수님 예시 3번</span><h2>전자서명의 다섯 특성</h2>
+     <LecturePoints points={[
+       '위조 불가 — 개인키 없이 유효한 서명을 생성하기 어려움',
+       '서명자 인증 — 신뢰할 수 있는 공개키로 서명자 확인',
+       '변경 불가 — 원문을 변경하면 기존 서명의 검증 실패',
+       '재사용 불가 — 다른 문서에 기존 서명을 옮기면 검증 실패\n같은 문서의 반복 전송 여부는 거래 번호로 별도 확인',
+       '부인 방지 — 서명자가 서명 사실을 나중에 부인하기 어렵도록 증거 제공',
+     ]}/>
+   </section>}
    {note.chapter===7 && <section className="panel fn-extra"><span className="eyebrow">추가 풀이 · 교수님 예시</span><h2>암호표로 확인하는 두 가지 계산</h2>
      {['PQ-playfair','PQ-des-sbox'].map(id=><details key={id}><summary>{id==='PQ-playfair'?'플레이페어 문자 쌍 변환':'DES S1 행과 열 구하기'}</summary>
-       <p>{questionMap[id].stem}</p><PastMaterial q={questionMap[id]}/><p>{id==='PQ-playfair'?'BE는 직사각형이므로 OG, LF는 같은 열이므로 VL, AS는 같은 행이므로 SI로 변환한다. 전체 결과는 다음과 같다. ':''}{questionMap[id].modelAnswer}</p></details>)}</section>}
+       <p>{questionMap[id].stem}</p><PastMaterial q={questionMap[id]}/>
+       <LecturePoints points={id==='PQ-playfair' ? [
+         '직사각형 — 각자의 행을 유지하고 열을 교환. BE → OG',
+         '같은 열 — 아래로 한 칸 이동. LF → VL',
+         '같은 행 — 오른쪽으로 한 칸 이동. AS → SI',
+         '암호문 — OG ON OF EV VL RB SI IS NV IN TS AD CV',
+       ] : [
+         '6비트 입력 — 가운데 1100과 바로 앞뒤 비트를 합쳐 111000',
+         '행 — 첫 비트와 마지막 비트가 10₂이므로 2행',
+         '열 — 안쪽 네 비트가 1100₂이므로 12열',
+         '출력 — S1[2][12] = 3 → 4비트로 표현하면 0011',
+       ]}/></details>)}</section>}
    <div className="actions">
     <Link className="button primary" to={`/practice?topic=T${note.chapter}`}>이 장 문제 연습 <ArrowRight size={16}/></Link>
     {note.chapter<10&&<Link className="button" to={`/final/${note.chapter+1}`}>다음 장 →</Link>}
